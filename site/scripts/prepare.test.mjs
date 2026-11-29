@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { rewriteDocs, installationFromReadme, releaseInfo } from './prepare.mjs'
+import { editSourcePath } from './edit-source.mjs'
 import { deploymentFingerprint } from './deployment-fingerprint.mjs'
 import { readFileSync } from 'node:fs'
 test('documentation links stay within the website',()=>{
@@ -40,4 +41,13 @@ test('website has one automatic main deployment trigger and does not cancel runn
   assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}".replace('\\$','$')))
   assert.match(workflow,/deployment-state\.txt/)
   assert.match(workflow,/needs\.build\.outputs\.publish == 'true'/)
+})
+
+
+test('edit links point to canonical files rather than generated website content',()=>{
+  assert.equal(editSourcePath('docs/index.md'),'docs/README.md')
+  assert.equal(editSourcePath('src/docs/USAGE.md'),'docs/USAGE.md')
+  assert.equal(editSourcePath('installation.md'),'README.md')
+  assert.equal(editSourcePath('changelog.md'),'CHANGELOG.md')
+  assert.equal(editSourcePath('downloads.md'),'site/scripts/prepare.mjs')
 })

@@ -66,14 +66,15 @@ export async function prepare() {
   const info=releaseInfo(readme,releases,latest)
   await writeFile(resolve(src,'release-data.json'),JSON.stringify(info,null,2)+'\n')
   const stableUrl=github+'/releases/tag/'+info.stable
-  const asset=name=>github+'/releases/latest/download/'+name
+  const asset=name=>github+'/releases/download/'+info.stable+'/'+name
   const rows=[
     ['abfahrt.js','Widget, Vollbild und Fahrtverlauf'],
     ['abfahrt-config.js','Einstellungen und Updates'],
     ['abfahrt-install.js','Bootstrap-Installer'],
     ['abfahrt-'+info.stable+'.zip','Komplettes Installationspaket'],
     ['release-manifest.json','Manifest der verwalteten Skripte'],
-    ['SHA256SUMS.txt','Prüfsummen']
+    ['SHA256SUMS.txt','Prüfsummen'],
+    ['LICENSE','MIT-Lizenz']
   ]
   await writeFile(resolve(src,'downloads.md'),[
     '# Downloads und Releases','',
@@ -88,7 +89,7 @@ export async function prepare() {
     'Vorabversionen können Fehler enthalten. Stable bleibt der Standard. Der Kanal lässt sich in abfahrt-config unter Updates wechseln.','',
     '[Alle Releases und Vorabversionen]('+github+'/releases)','',
     '## Changelog','',
-    '[Versionshistorie ansehen](changelog.md)','',
+    '[Versionshistorie ansehen](changelog.md) · [Veröffentlichte Release Notes]('+github+'/releases)','',
     'Die Skripte werden unter der MIT-Lizenz veröffentlicht. Die Nutzungsbedingungen der Fahrplandaten bleiben davon unberührt.',''
   ].join('\n'))
   await writeFile(resolve(src,'changelog.md'),await readFile(resolve(root,'CHANGELOG.md'),'utf8'))

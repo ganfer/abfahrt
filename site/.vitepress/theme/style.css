@@ -15,14 +15,23 @@
 .ab-hero { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); gap:64px; align-items:center; padding:24px 0 64px; }
 .ab-kicker { font-size:13px; font-weight:600; color:var(--vp-c-text-2); margin:0 0 20px; }
 .abfahrt-home h1 { font-size:clamp(38px,5vw,66px); font-weight:720; line-height:1.06; letter-spacing:-.045em; margin:0; }
+.ab-tagline { font-size:clamp(24px,3vw,34px); font-weight:600; letter-spacing:-.025em; line-height:1.25; margin:12px 0 0; }
 .ab-intro { font-size:19px; line-height:1.65; color:var(--vp-c-text-2); max-width:510px; margin:24px 0 0; }
 .ab-actions { display:flex; gap:24px; flex-wrap:wrap; align-items:center; margin-top:30px; }
 .ab-primary { background:#236143; color:white!important; border-radius:6px; font-size:15px; font-weight:600; padding:12px 20px; display:inline-flex; gap:18px; align-items:center; text-decoration:none!important; }
 .ab-primary:hover { background:#307653; }
 .ab-link { color:var(--vp-c-brand-1); font-size:15px; font-weight:600; text-decoration:underline; text-underline-offset:4px; }
-.ab-version { font-size:13px; color:var(--vp-c-text-2); margin-top:20px; }
-.ab-version a { color:var(--vp-c-brand-1); }
-.ab-version span { margin:0 4px; }
+.ab-secondary { border:1px solid var(--vp-c-divider); color:var(--vp-c-text-1); border-radius:6px; font-size:15px; font-weight:600; padding:11px 17px; }
+.ab-secondary:hover { border-color:var(--vp-c-brand-1); color:var(--vp-c-brand-1); }
+.ab-repo-link { color:var(--vp-c-text-2); font-size:15px; font-weight:600; }
+.ab-version { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-size:12px; color:var(--vp-c-text-2); margin-top:24px; }
+.ab-version a { color:var(--vp-c-text-2); }
+.ab-version a:hover { color:var(--vp-c-brand-1); }
+.ab-version-label { font-weight:600; color:var(--vp-c-text-1); margin-right:3px; }
+.ab-steps { list-style:decimal; padding-left:20px; margin:16px 0; }
+.ab-steps li, .ab-resources li { margin:8px 0; font-size:15px; }
+.ab-resources { list-style:none; padding:0; margin:16px 0; }
+.ab-steps a, .ab-resources a { color:var(--vp-c-brand-1); text-decoration:underline; text-underline-offset:3px; }
 .ab-product { margin:0; padding:24px; border-radius:10px; background:var(--vp-c-bg-soft); }
 .ab-product img { width:100%; max-height:420px; object-fit:contain; margin:auto; display:block; }
 .abfahrt-home figcaption { font-size:12px; color:var(--vp-c-text-2); text-align:center; margin-top:14px; }

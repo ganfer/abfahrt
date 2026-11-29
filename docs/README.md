@@ -2,13 +2,14 @@
 
 Willkommen in der Dokumentation von **abfahrt**.
 
-Wenn du abfahrt einfach nur installieren und verwenden möchtest, starte mit dem [README im Repository](../README.md).
+Für die Einrichtung starte mit der [Schnellinstallation](../README.md#installation). Antworten auf häufige Fragen findest du in den [FAQ](FAQ.md).
 
 ## Für Anwender
 
 - [Benutzerhandbuch](USAGE.md) – Nutzung, Konfiguration, Standardwerte, Updates und Fehlerbehebung
 - [Fahrtverlauf und fixierte Fahrten](FAHRTVERLAUF.md) – Bedienung und Grenzen der Fahrtverfolgung
 - [Schnellinstallation](../README.md#installation)
+- [FAQ und Hilfe](FAQ.md)
 
 ## Technische Themen
 
@@ -84,3 +85,8 @@ Die eigentliche Laufzeit steckt in `abfahrt.js`, während `abfahrt-config.js` so
 ## Veröffentlichung
 
 - [Release-Ablauf und Pre-releases](RELEASING.md)
+
+## Community
+
+- [Mitwirken](CONTRIBUTING.md)
+- [GitHub Issues](https://github.com/ganfer/abfahrt/issues)
