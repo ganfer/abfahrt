@@ -1,0 +1,34 @@
+# GitHub's native generated release notes. Order determines precedence.
+changelog:
+  exclude:
+    labels:
+      - "release:skip"
+  categories:
+    - title: "⚠️ Inkompatible Änderungen"
+      labels:
+        - "release:breaking"
+    - title: "🔒 Sicherheit"
+      labels:
+        - "release:security"
+    - title: "✨ Neue Funktionen"
+      labels:
+        - "release:feature"
+    - title: "🐛 Fehlerbehebungen"
+      labels:
+        - "release:fix"
+    - title: "⚡ Performance"
+      labels:
+        - "release:performance"
+    - title: "📚 Dokumentation"
+      labels:
+        - "release:docs"
+    - title: "📦 Abhängigkeiten"
+      labels:
+        - "release:dependencies"
+        - "dependencies"
+    - title: "🛠 Wartung und Infrastruktur"
+      labels:
+        - "release:maintenance"
+    - title: "Weitere Änderungen"
+      labels:
+        - "*"

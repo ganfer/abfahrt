@@ -175,7 +175,7 @@ test('README and screenshot workflow keep the preview gallery contract', () => {
 
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /push:/);
-  assert.match(workflow, /browser-actions\/setup-chrome@v2/);
+  assert.match(workflow, /browser-actions\/setup-chrome@[a-f0-9]{40}/);
   assert.match(workflow, /--variant widget-small/);
   assert.match(workflow, /--variant widget-large/);
   assert.match(workflow, /--variant fullscreen-platform/);
@@ -202,4 +202,45 @@ test('README and screenshot workflow keep the preview gallery contract', () => {
   assert.match(renderer, /departure-row\$\{index === 0 \? ' featured' : ''\}/);
   assert.match(renderer, /departure: '12:45'/);
   assert.doesNotMatch(renderer, /departure: '12:45 ·'/);
+});
+
+
+test('Stable releases publish standalone Scriptable source assets and the manifest', () => {
+  const workflow = read('.github/workflows/release.yml');
+  const createStep = workflow.split('- name: Create tag and GitHub Release')[1]
+    .split('- name: Open and merge Stable metadata pull request')[0];
+  assert.match(createStep, /gh release create "\$TAG"/);
+  assert.match(createStep, /dist\/abfahrt\.js dist\/abfahrt-config\.js dist\/abfahrt-install\.js dist\/release-manifest\.json/);
+  assert.match(createStep, /--target "\$TARGET"/);
+});
+
+
+test('Stable publication is main-only, tested, staged and checksum verified before publishing', () => {
+  const workflow = read('.github/workflows/release.yml');
+  assert.ok(workflow.includes('refs/heads/main'));
+  const validate = workflow.indexOf('node --test test/*.test.js');
+  const draft = workflow.indexOf('--notes-file release-notes.md --draft');
+  const verified = workflow.indexOf('sha256sum -c SHA256SUMS.txt', draft);
+  const publish = workflow.indexOf('--draft=false --latest');
+  assert.ok(validate >= 0 && validate < draft && draft < verified && verified < publish);
+  assert.match(workflow, /zip -X -q/);
+  assert.match(workflow, /gh release download/);
+  assert.doesNotMatch(workflow, /git push --force/);
+});
+
+test('all workflow actions are pinned to exact commits', () => {
+  for (const name of fs.readdirSync(path.join(root, '.github/workflows')).filter(name => name.endsWith('.yml'))) {
+    for (const line of read('.github/workflows/' + name).split('\n')) {
+      if (/uses:\s+[^.\s][^\s]*@/.test(line)) assert.match(line, /@[a-f0-9]{40}(?:\s|$)/, name + ': ' + line);
+    }
+  }
+});
+
+
+test('release workflow generates native categorized release notes before staging', () => {
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /node scripts\/generate-release-notes\.js/);
+  assert.ok(workflow.indexOf('node scripts/generate-release-notes.js') < workflow.indexOf('--notes-file release-notes.md --draft'));
+  assert.match(read('.github/release.yml'), /release:skip/);
+  assert.match(read('.github/release.yml'), /"\*"/);
 });
