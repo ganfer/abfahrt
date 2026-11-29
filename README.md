@@ -121,10 +121,10 @@ Beantrage zuerst deinen persönlichen TRIAS-Requester-Key wie oben beschrieben.
 
 ### 3. Neues Script anlegen
 
-Öffne Scriptable und tippe oben rechts auf **+**.
+Öffne Scriptable und gehe bei Bedarf in die Übersicht **All Scripts** (Alle Skripte). Tippe auf **+** unten in der Mitte (Scriptable ab Version 1.8; in älteren Versionen oben rechts).
 
 <p align="center">
-  <img src="docs/assets/install/scriptable-01-new-script.svg" alt="Scriptable: neues Script über das Plus anlegen" width="280">
+  <img src="docs/assets/install/scriptable-01-new-script.svg" alt="Scriptable 1.8: neues Skript über das Plus unten anlegen" width="280">
 </p>
 
 ### 4. Diese eine Zeile einfügen
@@ -136,20 +136,20 @@ await eval(await new Request("https://raw.githubusercontent.com/ganfer/abfahrt/m
 ```
 
 <p align="center">
-  <img src="docs/assets/install/scriptable-02-paste.svg" alt="Scriptable: Installationszeile in den Editor einfügen" width="280">
+  <img src="docs/assets/install/scriptable-02-paste.svg" alt="Installationsschritt: die vollständige Codezeile in den Editor einfügen" width="280">
 </p>
 
 ### 5. Installation starten
 
-Tippe in Scriptable auf **▶︎**. Der kleine Bootstrap-Installer ermittelt automatisch das aktuelle **Stable Release** und installiert die benötigten Dateien.
+Starte das Skript im Editor über die Ausführen-Funktion (**▶︎ / Run**). Der kleine Bootstrap-Installer ermittelt automatisch das aktuelle **Stable Release** und installiert die benötigten Dateien.
 
 <p align="center">
-  <img src="docs/assets/install/scriptable-03-run.svg" alt="Scriptable: Installation über den Run-Button starten" width="280">
+  <img src="docs/assets/install/scriptable-03-run.svg" alt="Installationsschritt: das Skript über die Ausführen-Funktion starten" width="280">
 </p>
 
 ### 6. abfahrt einmal starten
 
-Nach erfolgreicher Installation findest du in Scriptable:
+Nach erfolgreicher Installation findest du in der Skriptübersicht von Scriptable zwei Kacheln:
 
 - `abfahrt`
 - `abfahrt-config`
@@ -168,7 +168,7 @@ Füge auf dem Home Screen ein Scriptable-Widget hinzu und wähle als Script **`a
 
 Du kannst Small-, Medium-, Large- oder Extra-Large-Widgets verwenden. Jede Größe besitzt eine eigene Layout-Konfiguration.
 
-> Die gezeigten Scriptable-Ansichten sind vereinfachte Beispielbilder. Je nach iOS- und Scriptable-Version können Positionen oder Symbole leicht abweichen.
+> Die Übersichtsillustrationen orientieren sich an Scriptable 1.8 unter iOS 27. Die Editor-Schritte sind bewusst schematisch dargestellt und zeigen keine exakten Bedienelementpositionen. Je nach Version und Gerätegröße kann die Oberfläche abweichen.
 
 ## So funktioniert die Nutzung
 
