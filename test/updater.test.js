@@ -103,3 +103,28 @@ test('obsolete Config leftovers stay removed', () => {
   assert.doesNotMatch(source, /const downloadedVersions =/);
   assert.match(source, /auf die Standardwerte zurückgesetzt/);
 });
+
+
+test('bootstrap checks the downloaded config against the manifest before writing or running it', async () => {
+  const installer = fs.readFileSync(path.join(__dirname, '..', 'abfahrt-install.js'), 'utf8');
+  const bootstrap = installer.slice(0, installer.lastIndexOf('(async () => {'));
+  const crypto = require('node:crypto');
+  const good = "const APP_VERSION = '2.1.0'; // ä";
+  let manifest = {schemaVersion:1,version:'2.1.0',files:[{name:'abfahrt-config.js',sha256:crypto.createHash('sha256').update(good).digest('hex')}]};
+  const ctx = {Request: class {async loadString(){this.response={statusCode:200};return JSON.stringify(manifest);}}};
+  vm.createContext(ctx);
+  vm.runInContext(bootstrap + '\n globalThis.verify = verifyReleasedConfig;', ctx);
+  const release = {tag:'v2.1.0',version:'2.1.0'};
+  await ctx.verify(release, good);
+  await assert.rejects(ctx.verify(release, good + 'tampered'), /SHA-256/);
+  manifest.files = [];
+  await assert.rejects(ctx.verify(release, good), /SHA-256/);
+  manifest.version = '2.0.20';
+  await assert.rejects(ctx.verify(release, good), /Release-Manifest/);
+  assert.ok(installer.indexOf('await verifyReleasedConfig(release, config)') < installer.indexOf('target.writeString('));
+});
+
+test('Stable manifest is mandatory starting with v2.1.0', () => {
+  assert.match(source, /status === 404 && compareVersions\(expectedVersion, '2\.1\.0'\) < 0/);
+  assert.match(source, /entries\.length !== 1/);
+});

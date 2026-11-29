@@ -133,6 +133,9 @@ Ab v2.1.0 enthalten die [GitHub Releases](https://github.com/ganfer/abfahrt/rele
 | `abfahrt-config.js` | Konfiguration und Update-Verwaltung |
 | `abfahrt-install.js` | Bootstrap-Installer |
 | `release-manifest.json` | Version und SHA-256-Prüfsummen der beiden verwalteten Skripte |
+| `abfahrt-vX.Y.Z.zip` | Vollständiges Paket inklusive Installer, Manifest und MIT-Lizenz |
+| `SHA256SUMS.txt` | SHA-256-Prüfsummen aller veröffentlichten Nutzdateien einschließlich ZIP und Lizenz |
+| `LICENSE` | MIT-Lizenz |
 
 Für die reguläre Installation bleibt der Einzeiler unter [Schnellinstallation](#schnellinstallation) der empfohlene Weg.
 

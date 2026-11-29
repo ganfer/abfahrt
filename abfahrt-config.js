@@ -1126,7 +1126,8 @@ async function downloadReleaseManifest(ref, expectedVersion) {
   req.headers = { Accept: 'application/json', 'Cache-Control': 'no-cache' };
   const raw = await req.loadString();
   const status = req.response ? req.response.statusCode : 0;
-  if (status === 404) return null; // Compatibility with releases created before manifest support.
+  // Legacy releases before 2.1.0 may not have a manifest; new ones must fail closed.
+  if (status === 404 && compareVersions(expectedVersion, '2.1.0') < 0) return null;
   if (status !== 200) throw new Error(`Release-Manifest: GitHub HTTP ${status || '?'}`);
 
   let manifest;
@@ -1135,8 +1136,9 @@ async function downloadReleaseManifest(ref, expectedVersion) {
     throw new Error('Das Release-Manifest passt nicht zum ausgewählten Stable Release.');
   }
   for (const file of MANAGED_FILES) {
-    const entry = manifest.files.find((item) => item?.name === file.name);
-    if (!entry || !/^[0-9a-f]{64}$/i.test(String(entry.sha256 || ''))) {
+    const entries = manifest.files.filter((item) => item?.name === file.name);
+    const entry = entries[0];
+    if (entries.length !== 1 || !/^[0-9a-f]{64}$/i.test(String(entry.sha256 || ''))) {
       throw new Error(`Release-Manifest: ${file.name} fehlt oder hat keinen gültigen SHA-256-Hash.`);
     }
   }

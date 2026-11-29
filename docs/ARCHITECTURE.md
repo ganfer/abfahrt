@@ -190,7 +190,7 @@ Vor dem Ersetzen wird geprüft:
 - erwarteter Dateiname
 - Quellmarker
 - Version
-- bei unterstützten Releases SHA-256 gegen das Manifest
+- SHA-256 gegen das Manifest (ab 2.1.0 verpflichtend; nur ältere Releases erlauben einen fehlenden Manifest-Download)
 
 ### Development
 
@@ -205,7 +205,7 @@ Der Ein-Zeilen-Installer lädt `abfahrt-install.js` aus `main`. Dieser Bootstrap
 ```text
 Bootstrap
   → latest Stable Release auflösen
-  → veröffentlichte Config laden und prüfen
+  → veröffentlichte Config laden und SHA-256 gegen Release-Manifest prüfen
   → Pending-Install-Handoff im Keychain speichern
   → Config starten
   → Runtime + Config vollständig laden
@@ -253,5 +253,9 @@ Stable-Releases werden bewusst über den manuellen Release-Workflow erzeugt. Die
 2. erzeugt das Prüfsummenmanifest,
 3. aktualisiert die stabile Versionsangabe im README,
 4. erstellt einen dedizierten Release-Branch,
-5. veröffentlicht Tag und GitHub Release,
-6. öffnet einen Pull Request, der die generierten Stable-Metadaten nach `main` zurückführt.
+5. testet den Release-Stand erneut und packt die Skripte, Lizenz, Manifest und ZIP samt SHA256SUMS.txt,
+6. erstellt einen GitHub-Release-Entwurf, lädt die Assets zurück und verifiziert die Prüfsummen,
+7. veröffentlicht erst danach den Stable-Release,
+8. öffnet einen Pull Request, der die generierten Stable-Metadaten nach `main` zurückführt.
+
+Der Workflow ist nur auf `main` zulässig. Ein vorhandener Release-Branch mit abweichendem Inhalt wird nicht überschrieben. Ein unvollständiger Entwurf blockiert die Veröffentlichung; nach Prüfung muss der Entwurf vor einem erneuten Lauf entfernt werden. Veröffentlichte Releases werden nicht ersetzt. Aktiviere zusätzlich unter GitHub Settings → General → Releases die Option **Enable release immutability**, damit GitHub Tags und Assets nach Veröffentlichung schützt. Der Installer vertraut weiterhin GitHub als Herkunft; SHA-256 allein ist keine unabhängige Signatur.
