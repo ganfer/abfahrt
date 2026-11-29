@@ -1,0 +1,14 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { rewriteDocs, installationFromReadme, releaseInfo } from './prepare.mjs'
+test('documentation links stay within the website',()=>{
+  assert.equal(rewriteDocs('[Install](../README.md#installation) [Docs](README.md) [Home](../README.md)'), '[Install](../installation.md) [Docs](index.md) [Home](../index.md)')
+})
+test('installation is taken from the canonical README',()=>{
+  assert.match(installationFromReadme('# abfahrt\n\n## Installation\n\n### Voraussetzungen\n\nTest\n\n## Nutzung\n'),/^# Installation\n\n## Voraussetzungen/)
+})
+test('stable version is independent from preview and draft versions',()=>{
+  const readme='**Stabile Version: v2.2.0**'
+  const result=releaseInfo(readme,[{tag_name:'v2.3.0-beta.2',prerelease:true},{tag_name:'v2.3.0-beta.10',prerelease:true},{tag_name:'v9.0.0-beta.1',prerelease:true,draft:true},{tag_name:'v2.2.0-rc.9',prerelease:true}])
+  assert.deepEqual(result,{stable:'v2.2.0',preview:'v2.3.0-beta.10'})
+})
