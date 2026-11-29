@@ -9,7 +9,10 @@ for (const file of ['abfahrt.js','abfahrt-config.js']) {
 const readme = fs.readFileSync('README.md','utf8');
 const dev = readme.match(/Entwicklungsversion: v([^\s*]+)/)?.[1];
 if (dev !== version) throw new Error('README development version mismatch');
-if (!/^\*\*Stabile Version: v\d+\.\d+\.\d+\*\*$/m.test(readme)) throw new Error('Invalid README stable version');
+const stable = readme.match(/^\*\*Stabile Version: (v\d+\.\d+\.\d+)\*\*$/m)?.[1];
+if (!stable) throw new Error('Invalid README stable version');
+const { stableBadge } = require('./update-stable-readme.js');
+if (!readme.includes(stableBadge(stable))) throw new Error('README Stable badge version mismatch');
 const manifest = JSON.parse(fs.readFileSync('.release-please-manifest.json','utf8'));
 if (manifest['.'] !== version.split('-')[0]) throw new Error('Release Please version mismatch');
 console.log('Versions consistent: v' + version);
