@@ -341,12 +341,10 @@ test('config supports one Home stop and three fallback modes', () => {
 test('updater compares remote and installed versions before installing', () => {
   const source = read('abfahrt-config.js');
   assert.ok(source.includes('compareVersions(remoteVersion, APP_VERSION)'));
-  assert.ok(source.includes("!development && compareVersions(remoteVersion, APP_VERSION) <= 0"));
-  assert.ok(source.includes("'Kein Update verfügbar'"));
-  assert.ok(source.includes("confirm.title = development ? `Development ${source.label} installieren` : `Update v${remoteVersion} verfügbar`"));
-  assert.ok(source.includes("downloadManagedFiles(ref, development ? null : remoteVersion, manifest)"));
+  assert.ok(source.includes('managedInstallMatches(remoteVersion)'));
+  assert.ok(source.includes('Kein Update verfügbar'));
+  assert.ok(source.includes('downloadManagedFiles(source.tag, remoteVersion, manifest)'));
 });
-
 
 test('Home keeps the configured stop display name', () => {
   const runtime = read('abfahrt.js');
@@ -358,16 +356,14 @@ test('Home keeps the configured stop display name', () => {
 });
 
 
-test('updater resolves the latest GitHub Release and downloads that exact tag', () => {
+test('updater resolves the published GitHub Release and downloads that exact tag', () => {
   const source = read('abfahrt-config.js');
-  assert.ok(source.includes("https://api.github.com/repos/ganfer/abfahrt/releases/latest"));
-  assert.ok(source.includes("https://raw.githubusercontent.com/ganfer/abfahrt/"));
-  assert.ok(source.includes("source = development ? await latestDevelopment() : await latestRelease()"));
-  assert.ok(source.includes("const ref = development ? source.ref : source.tag"));
-  assert.ok(source.includes("downloadManagedFiles(ref, development ? null : remoteVersion, manifest)"));
-  assert.ok(!source.includes("raw.githubusercontent.com/ganfer/abfahrt/main/"));
+  assert.ok(source.includes('https://api.github.com/repos/ganfer/abfahrt/releases/latest'));
+  assert.ok(source.includes('https://raw.githubusercontent.com/ganfer/abfahrt/'));
+  assert.ok(source.includes('source = await latestRelease(cfg.updates.channel)'));
+  assert.ok(source.includes('downloadManagedFiles(source.tag, remoteVersion, manifest)'));
+  assert.ok(!source.includes('raw.githubusercontent.com/ganfer/abfahrt/main/'));
 });
-
 
 test('stop matching uses either exact ref or normalized name', () => {
   assert.equal(T.sameStop({ stopRef: 'A', name: 'Bertoldsbrunnen' }, { stopRef: 'A', name: 'Other' }), true);

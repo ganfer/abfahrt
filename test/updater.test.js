@@ -28,7 +28,9 @@ vm.runInContext(
   extractFunction('compareVersions') +
   '\n' + extractFunction('versionFromSource') +
   '\n' + extractFunction('sha256Hex') +
-  '\nglobalThis.__test = { compareVersions, versionFromSource, sha256Hex };',
+  '\n' + extractFunction('normalizeUpdateChannel') +
+  '\n' + extractFunction('selectRelease') +
+  '\nglobalThis.__test = { compareVersions, versionFromSource, sha256Hex, normalizeUpdateChannel, selectRelease };',
   sandbox,
 );
 const T = sandbox.__test;
@@ -53,19 +55,37 @@ test('release checksum helper produces standard SHA-256', () => {
   );
 });
 
-test('Development updater persists and compares exact commit provenance', () => {
-  assert.match(source, /const DEVELOPMENT_REF_KEY = 'ABFAHRT_DEVELOPMENT_REF'/);
-  assert.match(source, /installedDevelopmentRef === source\.ref/);
-  assert.match(source, /Keychain\.set\(DEVELOPMENT_REF_KEY, source\.ref\)/);
+test('legacy Development channel migrates to pre-release', () => {
+  assert.equal(T.normalizeUpdateChannel('development'), 'prerelease');
+  assert.equal(T.normalizeUpdateChannel('stable'), 'stable');
+  assert.equal(T.normalizeUpdateChannel('unknown'), 'stable');
   assert.match(source, /Keychain\.remove\(DEVELOPMENT_REF_KEY\)/);
 });
 
-test('Stable updater requires version, manifest validation and complete managed installation', () => {
-  assert.match(source, /compareVersions\(remoteVersion, APP_VERSION\) <= 0 && stableInstallComplete/);
+test('updater requires version, manifest validation and complete managed installation', () => {
   assert.match(source, /managedInstallMatches\(remoteVersion\)/);
   assert.match(source, /downloadReleaseManifest\(source\.tag, remoteVersion\)/);
-  assert.match(source, /downloadManagedFiles\(ref, development \? null : remoteVersion, manifest\)/);
+  assert.match(source, /downloadManagedFiles\(source\.tag, remoteVersion, manifest\)/);
   assert.match(source, /SHA-256-Prüfung/);
+});
+test('SemVer sorts beta, rc and Stable correctly', () => {
+  assert.ok(T.compareVersions('2.2.0-beta.10','2.2.0-beta.2') > 0);
+  assert.ok(T.compareVersions('2.2.0-rc.1','2.2.0-beta.10') > 0);
+  assert.ok(T.compareVersions('2.2.0','2.2.0-rc.1') > 0);
+  assert.ok(T.compareVersions('2.3.0-beta.1','2.2.0') > 0);
+});
+test('Stable ignores prereleases and drafts; preview chooses highest eligible SemVer', () => {
+  const releases = [
+    {tag_name:'v2.2.0-beta.10',prerelease:true},
+    {tag_name:'v2.2.0-beta.2',prerelease:true},
+    {tag_name:'v2.1.0',prerelease:false},
+    {tag_name:'v9.0.0',draft:true},
+    {tag_name:'v3.0.0-rc.1',prerelease:false},
+  ];
+  assert.equal(T.selectRelease(releases,'stable').version,'2.1.0');
+  assert.equal(T.selectRelease(releases,'prerelease').version,'2.2.0-beta.10');
+  releases.push({tag_name:'v2.2.0',prerelease:false});
+  assert.equal(T.selectRelease(releases,'prerelease').version,'2.2.0');
 });
 
 test('successful update relaunches Config so newly written code becomes active', () => {
@@ -82,13 +102,12 @@ test('Config saves silently because settings are auto-saved', () => {
 });
 
 
-test('Recovery bypasses channel selection, resolves exact main commit and relaunches Config', () => {
-  assert.match(source, /async function recoverFromMain\(\)/);
-  assert.match(source, /const source = await latestDevelopment\(\)/);
-  assert.match(source, /downloadManagedFiles\(source\.ref\)/);
+test('Recovery uses only the verified Stable release', () => {
+  assert.match(source, /async function recoverFromStable\(\)/);
+  assert.match(source, /const source = await latestRelease\('stable'\)/);
+  assert.match(source, /downloadManagedFiles\(source\.tag, source\.version, manifest\)/);
   assert.match(source, /Recovery · Installation reparieren/);
   assert.match(source, /Recovery abgeschlossen[\s\S]*relaunchConfig\(\);/);
-  assert.doesNotMatch(source, /Bitte die Config anschließend neu öffnen/);
 });
 
 test('pending bootstrap installation is completed by Config', () => {
@@ -125,6 +144,6 @@ test('bootstrap checks the downloaded config against the manifest before writing
 });
 
 test('Stable manifest is mandatory starting with v2.1.0', () => {
-  assert.match(source, /status === 404 && compareVersions\(expectedVersion, '2\.1\.0'\) < 0/);
+  assert.match(source, /status === 404 && !expectedVersion\.includes\('-'\) && compareVersions\(expectedVersion, '2\.1\.0'\) < 0/);
   assert.match(source, /entries\.length !== 1/);
 });

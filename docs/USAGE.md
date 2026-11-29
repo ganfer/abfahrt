@@ -96,7 +96,7 @@ Details: [Offline-GTFS](GTFS.md)
 Es gibt zwei Update-Kanäle:
 
 - **Stable** – Standard; verwendet das zuletzt bewusst veröffentlichte GitHub Release.
-- **Development** – folgt dem aktuellen Stand von `main`.
+- **Pre-release** – erhält veröffentlichte Beta-/RC-Versionen und neuere Stable-Releases. Ein Wechsel zurück zu Stable ist jederzeit möglich.
 
 Stable-Releases werden über ein Manifest mit SHA-256-Prüfsummen verifiziert. Die Config prüft außerdem Dateimarker und Versionen, bevor installierte Dateien ersetzt werden.
 
@@ -107,7 +107,7 @@ Unter den Entwickleroptionen findest du:
 - **Diagnose** – datenschutzfreundlicher Statusbericht ohne Requester-Key, StopRefs, Haltestellennamen oder Koordinaten
 - **Backup & Wiederherstellung** – Export und Import der persönlichen Konfiguration
 - **Alle Einstellungen zurücksetzen** – setzt Einstellungen zurück, behält aber angepinnte/zuletzt verwendete Haltestellen und den TRIAS-Key
-- **Recovery · Installation reparieren** – stellt Runtime und Config direkt aus dem aktuellen `main` wieder her
+- **Recovery · Installation reparieren** – stellt Runtime und Config direkt aus dem neuesten Stable Release wieder her
 - **Deinstallieren · Alles löschen** – entfernt Konfiguration, Haltestellendaten, Cache, Update-Informationen, Requester-Key und verwaltete Scripts
 
 Die persönlichen Einstellungen liegen in **`abfahrt.config.json`**. Kleine Laufzeitdaten und der Requester-Key werden im iOS-Keychain gespeichert.

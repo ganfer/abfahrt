@@ -2,7 +2,7 @@
 //
 // Interactive configuration assistant for abfahrt.
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.0'; // x-release-please-version
 const CONFIG_FILE_NAME = 'abfahrt.config.json';
 const SAVED_STOPS_KEY = 'ABFAHRT_SAVED_STOPS'; // contains pinned stops
 const RECENT_STOPS_KEY = 'ABFAHRT_RECENT_STOPS';
@@ -121,6 +121,10 @@ function mergeWidgetLayout(defaults, saved) {
   };
 }
 
+function normalizeUpdateChannel(channel) {
+  return channel === 'prerelease' || channel === 'development' ? 'prerelease' : 'stable';
+}
+
 function normalizeConfig(saved) {
   const value = saved || {};
   const widget = value.widget || {};
@@ -170,7 +174,7 @@ function normalizeConfig(saved) {
       large: mergeWidgetLayout(DEFAULTS.widget.large, widget.large),
       extraLarge: mergeWidgetLayout(DEFAULTS.widget.extraLarge, widget.extraLarge),
     },
-    updates: { ...DEFAULTS.updates, ...(value.updates || {}) },
+    updates: { ...DEFAULTS.updates, ...(value.updates || {}), channel: normalizeUpdateChannel(value.updates?.channel) },
     filters: { ...DEFAULTS.filters, ...(value.filters || {}) },
     offline: { ...DEFAULTS.offline, ...(value.offline || {}) },
     location: {
@@ -924,7 +928,7 @@ async function exportConfig(cfg) {
   };
   const text = JSON.stringify(backup, null, 2);
   Pasteboard.copyString(text);
-  await notice('Backup kopiert', 'Konfiguration und angepinnte Haltestellen wurden als JSON in die Zwischenablage kopiert. TRIAS-Key, letzte Haltestelle, zuletzt verwendete Haltestellen und Development-Status sind nicht enthalten.');
+  await notice('Backup kopiert', 'Konfiguration und angepinnte Haltestellen wurden als JSON in die Zwischenablage kopiert. TRIAS-Key, letzte Haltestelle, zuletzt verwendete Haltestellen und alter Development-Status sind nicht enthalten.');
 }
 
 async function importConfig() {
@@ -977,7 +981,6 @@ async function reset() {
 
 const RELEASE_API_URL = 'https://api.github.com/repos/ganfer/abfahrt/releases/latest';
 const RELEASE_RAW_BASE_URL = 'https://raw.githubusercontent.com/ganfer/abfahrt/';
-const MAIN_COMMIT_API_URL = 'https://api.github.com/repos/ganfer/abfahrt/commits/main';
 const DEVELOPMENT_REF_KEY = 'ABFAHRT_DEVELOPMENT_REF';
 const PENDING_INSTALL_REF_KEY = 'ABFAHRT_PENDING_INSTALL_REF';
 const PENDING_INSTALL_VERSION_KEY = 'ABFAHRT_PENDING_INSTALL_VERSION';
@@ -1087,37 +1090,58 @@ function sha256Hex(input) {
 }
 
 function compareVersions(a, b) {
-  const left = String(a || '').split('.').map((v) => Number(v) || 0);
-  const right = String(b || '').split('.').map((v) => Number(v) || 0);
-  const length = Math.max(left.length, right.length);
-  for (let i = 0; i < length; i++) {
-    const diff = (left[i] || 0) - (right[i] || 0);
+  const parse = (value) => {
+    const [core, pre] = String(value || '').split('-', 2);
+    return {core: core.split('.').map(Number), pre: pre ? pre.split('.') : []};
+  };
+  const left = parse(a), right = parse(b);
+  for (let i = 0; i < 3; i++) {
+    const diff = (left.core[i] || 0) - (right.core[i] || 0);
     if (diff) return diff;
+  }
+  if (!left.pre.length || !right.pre.length) return Number(!left.pre.length) - Number(!right.pre.length);
+  for (let i = 0; i < Math.max(left.pre.length, right.pre.length); i++) {
+    const x = left.pre[i], y = right.pre[i];
+    if (x === y) continue;
+    if (x === undefined || y === undefined) return x === undefined ? -1 : 1;
+    const xn = /^\d+$/.test(x), yn = /^\d+$/.test(y);
+    if (xn && yn) return Number(x) - Number(y);
+    if (xn !== yn) return xn ? -1 : 1;
+    return x < y ? -1 : 1;
   }
   return 0;
 }
 
-async function latestRelease() {
-  const req = new Request(RELEASE_API_URL + '?t=' + Date.now());
-  req.timeoutInterval = 15;
-  req.headers = { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' };
-  const release = await req.loadJSON();
-  const status = req.response ? req.response.statusCode : 0;
-  if (status !== 200) throw new Error(`GitHub Releases HTTP ${status || '?'}`);
-  const tag = String(release?.tag_name || '');
-  const match = tag.match(/^v(\d+\.\d+\.\d+)$/);
-  if (!match) throw new Error('Das neueste GitHub Release hat keine gültige vX.Y.Z-Version.');
-  return { version: match[1], tag, notes: String(release?.body || '').trim() };
+function selectRelease(releases, channel) {
+  const allowPreview = normalizeUpdateChannel(channel) === 'prerelease';
+  const candidates = releases.filter(release => {
+    if (!release || release.draft) return false;
+    const tag = String(release.tag_name || '');
+    if (release.prerelease) return allowPreview && /^v\d+\.\d+\.\d+-(?:beta|rc)\.[1-9]\d*$/.test(tag);
+    return /^v\d+\.\d+\.\d+$/.test(tag);
+  });
+  candidates.sort((a,b) => compareVersions(b.tag_name.slice(1), a.tag_name.slice(1)));
+  const release = candidates[0];
+  if (!release) throw new Error('Kein gültiges GitHub Release gefunden.');
+  return {version: release.tag_name.slice(1), tag: release.tag_name, notes: String(release.body || '').trim(), prerelease: !!release.prerelease};
 }
 
-async function latestDevelopment() {
-  const req = new Request(MAIN_COMMIT_API_URL + '?t=' + Date.now());
-  req.timeoutInterval = 15;
-  req.headers = { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' };
-  const commit = await req.loadJSON();
-  const status = req.response ? req.response.statusCode : 0;
-  if (status !== 200 || !/^[0-9a-f]{40}$/i.test(String(commit?.sha || ''))) throw new Error(`GitHub main commit konnte nicht ermittelt werden (HTTP ${status || '?'}).`);
-  return { ref: commit.sha, label: commit.sha.slice(0, 7) };
+async function latestRelease(channel = 'stable') {
+  const preview = normalizeUpdateChannel(channel) === 'prerelease';
+  const url = preview ? RELEASE_API_URL.replace(/\/latest$/, '') : RELEASE_API_URL;
+  const releases = [];
+  for (let page = 1; ; page++) {
+    const req = new Request(url + '?t=' + Date.now() + (preview ? '&per_page=100&page=' + page : ''));
+    req.timeoutInterval = 15;
+    req.headers = { Accept: 'application/vnd.github+json', 'Cache-Control': 'no-cache' };
+    const data = await req.loadJSON();
+    const status = req.response ? req.response.statusCode : 0;
+    if (status !== 200) throw new Error('GitHub Releases HTTP ' + (status || '?'));
+    if (!preview) return selectRelease([data], 'stable');
+    if (!Array.isArray(data)) throw new Error('Ungültige GitHub-Releaseliste.');
+    releases.push(...data);
+    if (data.length < 100) return selectRelease(releases, channel);
+  }
 }
 
 async function downloadReleaseManifest(ref, expectedVersion) {
@@ -1127,7 +1151,7 @@ async function downloadReleaseManifest(ref, expectedVersion) {
   const raw = await req.loadString();
   const status = req.response ? req.response.statusCode : 0;
   // Legacy releases before 2.1.0 may not have a manifest; new ones must fail closed.
-  if (status === 404 && compareVersions(expectedVersion, '2.1.0') < 0) return null;
+  if (status === 404 && !expectedVersion.includes('-') && compareVersions(expectedVersion, '2.1.0') < 0) return null;
   if (status !== 200) throw new Error(`Release-Manifest: GitHub HTTP ${status || '?'}`);
 
   let manifest;
@@ -1301,15 +1325,15 @@ function installedVersionSummary() {
 async function configureUpdateChannel(cfg) {
   const a = new Alert();
   a.title = 'Update-Kanal';
-  a.message = cfg.updates.channel === 'development'
-    ? 'Aktuell: 🧪 Development\nNeuester Stand von main. Kann instabil sein.'
-    : 'Aktuell: 🛡 Stable\nNur veröffentlichte GitHub Releases.';
+  a.message = cfg.updates.channel === 'prerelease'
+    ? 'Aktuell: 🧪 Pre-release\nVorabversionen und stabile Releases. Kann instabil sein.'
+    : 'Aktuell: 🛡 Stable\nNur veröffentlichte stabile GitHub Releases.';
   a.addAction('🛡 Stable' + (cfg.updates.channel === 'stable' ? ' ✓' : ''));
-  a.addAction('🧪 Development' + (cfg.updates.channel === 'development' ? ' ✓' : ''));
+  a.addAction('🧪 Pre-release' + (cfg.updates.channel === 'prerelease' ? ' ✓' : ''));
   a.addCancelAction('Zurück');
   const choice = await a.present();
   if (choice === 0) cfg.updates.channel = 'stable';
-  if (choice === 1) cfg.updates.channel = 'development';
+  if (choice === 1) cfg.updates.channel = 'prerelease';
 }
 
 function relaunchConfig() {
@@ -1317,47 +1341,39 @@ function relaunchConfig() {
 }
 
 async function updateScripts(cfg) {
-  const development = cfg.updates.channel === 'development';
   let source;
   try {
-    source = development ? await latestDevelopment() : await latestRelease();
+    source = await latestRelease(cfg.updates.channel);
   } catch (e) {
-    await notice('Update-Prüfung fehlgeschlagen', (development ? 'Der aktuelle Development-Stand' : 'Das neueste GitHub Release') + ' konnte nicht ermittelt werden.\n\n' + e.message);
+    await notice('Update-Prüfung fehlgeschlagen', 'GitHub Release konnte nicht ermittelt werden.\n\n' + e.message);
     return;
   }
-  const remoteVersion = development ? null : source.version;
-  const installedDevelopmentRef = Keychain.contains(DEVELOPMENT_REF_KEY) ? Keychain.get(DEVELOPMENT_REF_KEY) : '';
-  if (development && installedDevelopmentRef === source.ref) {
-    await notice('Kein Update verfügbar', `Development ${source.label} ist bereits installiert.\n\nInstalliert: v${APP_VERSION} · ${source.label}`);
+  const remoteVersion = source.version;
+  const legacyDevelopment = Keychain.contains(DEVELOPMENT_REF_KEY);
+  if (!legacyDevelopment && managedInstallMatches(remoteVersion)) {
+    await notice('Kein Update verfügbar', 'v' + remoteVersion + ' ist bereits vollständig installiert.');
     return;
   }
-  const stableInstallComplete = development ? false : managedInstallMatches(remoteVersion);
-  if (!development && compareVersions(remoteVersion, APP_VERSION) <= 0 && stableInstallComplete) {
-    await notice('Kein Update verfügbar', `Verfügbar: v${remoteVersion}\nKanal: 🛡 Stable\n\nAlle verwalteten Skripte entsprechen bereits dem aktuellen Stable Release.\n\n${installedVersionSummary()}`);
-    return;
-  }
+  const downgrade = compareVersions(remoteVersion, APP_VERSION) < 0;
   const confirm = new Alert();
-  confirm.title = development ? `Development ${source.label} installieren` : `Update v${remoteVersion} verfügbar`;
-  confirm.message = development
-    ? `Installiert: v${APP_VERSION}\nKanal: 🧪 Development\nCommit: ${source.label}\n\nWidget und Config werden exakt aus diesem main-Commit installiert. Development kann instabil sein.`
-    : `Config: v${APP_VERSION}\nVerfügbar: v${remoteVersion}\n\n${stableInstallComplete ? '' : 'Die lokale Installation ist unvollständig oder hat unterschiedliche Versionsstände.\n\n'}Widget und Config werden aus dem veröffentlichten GitHub Release ${source.tag} aktualisiert.\n\n${installedVersionSummary()}`;
-  confirm.addAction(development ? 'Development installieren' : 'Update installieren');
+  confirm.title = downgrade ? 'Zu v' + remoteVersion + ' zurückwechseln' : 'Update v' + remoteVersion + ' verfügbar';
+  confirm.message = 'Installiert: v' + APP_VERSION + '\nZiel: ' + source.tag +
+    (source.prerelease ? ' · Pre-release (kann instabil sein)' : ' · Stable') +
+    '\n\nBeide Skripte werden aus demselben veröffentlichten Release geladen und geprüft.\n\n' + installedVersionSummary();
+  confirm.addAction(downgrade ? 'Version zurückwechseln' : 'Update installieren');
   confirm.addCancelAction('Abbrechen');
-  if (await confirm.present() === -1) return;
+  if (await confirm.present() !== 0) return;
   try {
-    const ref = development ? source.ref : source.tag;
-    const manifest = development ? null : await downloadReleaseManifest(source.tag, remoteVersion);
-    const downloads = await downloadManagedFiles(ref, development ? null : remoteVersion, manifest);
+    const manifest = await downloadReleaseManifest(source.tag, remoteVersion);
+    const downloads = await downloadManagedFiles(source.tag, remoteVersion, manifest);
     const { written } = writeManagedFiles(downloads);
-    if (!development && !managedInstallMatches(remoteVersion)) throw new Error('Die installierten Skripte konnten nach dem Update nicht als vollständige Zielversion verifiziert werden.');
-    if (development) Keychain.set(DEVELOPMENT_REF_KEY, source.ref);
-    else if (Keychain.contains(DEVELOPMENT_REF_KEY)) Keychain.remove(DEVELOPMENT_REF_KEY);
-    await notice('Update abgeschlossen', `${development ? `Development ${source.label}` : `Version v${remoteVersion}`} installiert und verifiziert.\n\n` + written.join('\n') + '\n\nDie Config wird jetzt neu gestartet, damit der aktualisierte Code aktiv ist. Persönliche Config-Datei und angepinnte Haltestellen wurden nicht verändert.');
-    if (!development && source.notes) await notice(`Was ist neu? · ${source.tag}`, formatReleaseNotes(source.notes));
+    if (!managedInstallMatches(remoteVersion)) throw new Error('Die Zielversion konnte nicht vollständig verifiziert werden.');
+    if (Keychain.contains(DEVELOPMENT_REF_KEY)) Keychain.remove(DEVELOPMENT_REF_KEY);
+    await notice('Update abgeschlossen', 'Version v' + remoteVersion + ' installiert und verifiziert.\n\n' + written.join('\n') + '\n\nDie Config wird neu gestartet. Persönliche Einstellungen bleiben erhalten.');
+    if (source.notes) await notice('Was ist neu? · ' + source.tag, formatReleaseNotes(source.notes));
     relaunchConfig();
-    return;
   } catch (e) {
-    await notice('Update fehlgeschlagen', 'Es wurden keine Skripte ersetzt.\n\n' + e.message);
+    await notice('Update fehlgeschlagen', e.message);
   }
 }
 
@@ -1374,19 +1390,9 @@ function formatReleaseNotes(notes) {
 }
 
 async function showWhatsNew(cfg) {
-  if (cfg.updates.channel === 'development') {
-    try {
-      const development = await latestDevelopment();
-      await notice('Was ist neu? · Development', `Development folgt dem aktuellen main-Stand.\n\nAktueller Commit: ${development.label}\n\nFür Development-Builds gibt es keine Stable Release Notes.`);
-    } catch (e) {
-      await notice('Was ist neu? · Development', 'Development folgt dem aktuellen main-Stand. Für Development-Builds gibt es keine Stable Release Notes.');
-    }
-    return;
-  }
-
   try {
-    const release = await latestRelease();
-    await notice(`Was ist neu? · ${release.tag}`, formatReleaseNotes(release.notes));
+    const release = await latestRelease(cfg.updates.channel);
+    await notice('Was ist neu? · ' + release.tag, formatReleaseNotes(release.notes));
   } catch (e) {
     await notice('Release Notes nicht verfügbar', 'Die Release Notes konnten nicht geladen werden.\n\n' + e.message);
   }
@@ -1396,7 +1402,7 @@ async function configureUpdates(cfg) {
   while (true) {
     const a = new Alert();
     a.title = 'Updates';
-    a.message = `Installiert: v${APP_VERSION}\nKanal: ${cfg.updates.channel === 'development' ? '🧪 Development' : '🛡 Stable'}`;
+    a.message = `Installiert: v${APP_VERSION}\nKanal: ${cfg.updates.channel === 'prerelease' ? '🧪 Pre-release' : '🛡 Stable'}`;
     a.addAction('Update-Kanal');
     a.addAction('Auf Updates prüfen');
     a.addAction('Was ist neu?');
@@ -1417,7 +1423,7 @@ function diagnosticSnapshot(cfg) {
   const pinned = savedStops().filter((stop) => stop.pinned === true);
   const offline = offlineStatus(cfg);
   return {
-    channel: cfg.updates.channel === 'development' ? 'Development' : 'Stable',
+    channel: cfg.updates.channel === 'prerelease' ? 'Pre-release' : 'Stable',
     key: Keychain.contains('ABFAHRT_TRIAS_REQUESTOR_REF') && Keychain.get('ABFAHRT_TRIAS_REQUESTOR_REF').trim() !== '' ? 'vorhanden' : 'fehlt',
     lastStop: Keychain.contains('ABFAHRT_LAST_STOP_REF') && Keychain.get('ABFAHRT_LAST_STOP_REF').trim() !== '' ? 'vorhanden' : 'nicht gesetzt',
     pinned: pinned.length,
@@ -1506,24 +1512,22 @@ async function configureDiagnostics(cfg) {
 }
 
 
-async function recoverFromMain() {
+async function recoverFromStable() {
   const confirm = new Alert();
   confirm.title = 'Installation reparieren';
-  confirm.message = 'Widget und Config werden direkt aus dem aktuellen GitHub-main wiederhergestellt. Persönliche Konfiguration und angepinnte Haltestellen bleiben erhalten.\n\nDiese Funktion umgeht die normale Stable-/Development-Updateprüfung.';
+  confirm.message = 'Widget und Config werden aus dem neuesten geprüften Stable Release wiederhergestellt. Persönliche Einstellungen bleiben erhalten.';
   confirm.addDestructiveAction('Recovery starten');
   confirm.addCancelAction('Abbrechen');
-  if (await confirm.present() === -1) return;
-
+  if (await confirm.present() !== 0) return;
   try {
-    const source = await latestDevelopment();
-    const downloads = await downloadManagedFiles(source.ref);
-    const versions = downloads.map((item) => versionFromSource(item.source));
+    const source = await latestRelease('stable');
+    const manifest = await downloadReleaseManifest(source.tag, source.version);
+    const downloads = await downloadManagedFiles(source.tag, source.version, manifest);
     const { target } = writeManagedFiles(downloads);
-
-    Keychain.set(DEVELOPMENT_REF_KEY, source.ref);
-    await notice('Recovery abgeschlossen', `v${versions[0]} · main ${source.label} wurde in ${target.label} installiert.\n\nDie Config wird jetzt neu gestartet, damit der wiederhergestellte Code aktiv ist.`);
+    if (!managedInstallMatches(source.version)) throw new Error('Recovery konnte nicht vollständig verifiziert werden.');
+    if (Keychain.contains(DEVELOPMENT_REF_KEY)) Keychain.remove(DEVELOPMENT_REF_KEY);
+    await notice('Recovery abgeschlossen', 'Stable v' + source.version + ' wurde in ' + target.label + ' installiert.');
     relaunchConfig();
-    return;
   } catch (e) {
     await notice('Recovery fehlgeschlagen', e.message);
   }
@@ -1568,7 +1572,7 @@ async function configureDeveloperOptions(cfg) {
     if (choice === 0) await configureDiagnostics(cfg);
     if (choice === 1) { const imported = await configureBackup(cfg); if (imported) Object.assign(cfg, imported); }
     if (choice === 2) { await reset(); Object.assign(cfg, clone(DEFAULTS)); }
-    if (choice === 3) await recoverFromMain();
+    if (choice === 3) await recoverFromStable();
     if (choice === 4) { if (await uninstall()) return 'uninstalled'; }
   }
 }

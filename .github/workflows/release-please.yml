@@ -1,0 +1,62 @@
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check for an unpublished prepared version
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CURRENT="v$(cat version.txt)"
+          STABLE="$(gh release view --json tagName --jq .tagName)"
+          if [ "$CURRENT" = "$STABLE" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A version is already prepared; finish its release before opening the next Release PR."
+          fi
+      - name: Mark manually published Release Please PR as tagged
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="v$(cat version.txt)"
+          # Only a merged pending PR for the exact published version may be closed out.
+          PRS="$(gh pr list --base main --state merged --label 'autorelease: pending' --limit 100 --json number,title,mergeCommit)"
+          while IFS=$'\t' read -r NUMBER SHA; do
+            [ -n "$NUMBER" ] || continue
+            git merge-base --is-ancestor "$SHA" "$TAG" || { echo "::error::Release tag does not contain prepared PR #$NUMBER"; exit 1; }
+            if ! gh label list --search 'autorelease: tagged' --json name --jq '.[].name' | grep -Fxq 'autorelease: tagged'; then
+              gh label create 'autorelease: tagged' --color 0e8a16 --description 'Release has been tagged'
+            fi
+            gh pr edit "$NUMBER" --add-label 'autorelease: tagged' --remove-label 'autorelease: pending'
+          done < <(jq -r --arg v "${TAG#v}" '.[] | select(.title == ("chore(main): release " + $v) or .title == ("chore(main): release v" + $v)) | [.number,.mergeCommit.oid] | @tsv' <<<"$PRS")
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-release: true

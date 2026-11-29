@@ -11,7 +11,7 @@ Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – dir
 
 [Installation](#installation) · [Funktionen](#funktionen) · [Dokumentation](docs/README.md) · [Releases](https://github.com/ganfer/abfahrt/releases) · [Issues](https://github.com/ganfer/abfahrt/issues)
 
-**Entwicklungsversion: v2.1.0**  
+**Entwicklungsversion: v2.1.0** <!-- x-release-please-version -->  
 **Stabile Version: v2.1.0**
 
 ## Vorschau
@@ -62,7 +62,7 @@ Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – dir
 | Fahrtverlauf | Nachfolgende Haltestellen, Ankunftszeiten und Restminuten anzeigen; eine Fahrt fixieren und später fortsetzen. |
 | Favoriten und Filter | Eigene Haltestellennamen, Rollen, mehrere Steige sowie Linien- und Richtungsfilter. |
 | Offline-Fahrplan | Lokale GTFS-Sollfahrplandaten als Fallback für relevante Haltestellen. |
-| Wartung | Stable-/Development-Updates, Diagnose, Backup, Recovery und Deinstallation. |
+| Wartung | Stable-/Pre-release-Updates, Diagnose, Backup, Recovery und Deinstallation. |
 
 ## Installation
 
@@ -119,7 +119,7 @@ Alle Optionen, Standardwerte und Einstellungen stehen im [Benutzerhandbuch](docs
 | Kanal | Beschreibung |
 | --- | --- |
 | **Stable** (Standard) | Zuletzt veröffentlichtes GitHub Release; Dateien werden anhand eines SHA-256-Manifests geprüft. |
-| **Development** | Aktueller Entwicklungsstand von `main`; kann instabil sein. |
+| **Pre-release** | Neueste veröffentlichte Beta, RC oder Stable-Version nach SemVer; kann instabil sein. |
 
 [Alle Releases und kategorisierten Release Notes ansehen](https://github.com/ganfer/abfahrt/releases).
 
@@ -191,7 +191,7 @@ node --test test/*.test.js
 
 GitHub Actions prüft Syntax, Versionierung und Regressionen. Vier reproduzierbare Produktvorschauen werden mit Demodaten erzeugt; echte iOS-Laufzeittests sind weiterhin erforderlich.
 
-Änderungen an Runtime oder Config erhöhen die gemeinsame Entwicklungsversion automatisch im PR. Ein Merge nach `main` veröffentlicht nicht automatisch ein Stable Release.
+Release Please sammelt Conventional Commits in einem Release-PR und aktualisiert Version und Changelog. Pre-releases entstehen automatisch nach Vorbereitung einer neuen Version und weiteren Codeänderungen auf main. Stable wird weiterhin bewusst manuell über den Release-Workflow freigegeben. [Release-Ablauf](docs/RELEASING.md).
 
 ## Datenquellen
 
