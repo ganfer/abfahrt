@@ -7,10 +7,11 @@ export default defineConfig({
   description: 'Echtzeit-Abfahrten in Baden-Württemberg für iPhone und iPad.',
   base: '/abfahrt/',
   srcDir: './src',
-  head: [['meta', { name: 'theme-color', content: '#236143' }]],
+  head: [['meta', { name: 'theme-color', content: '#236143' }], ['link', { rel: 'icon', type: 'image/svg+xml', href: '/abfahrt/logo.svg' }]],
   appearance: true,
   themeConfig: {
     siteTitle: 'abfahrt',
+    logo: { src: '/logo.svg', alt: 'abfahrt' },
     nav: [
       { text: 'Erste Schritte', link: '/installation' },
       { text: 'Dokumentation', link: '/docs/', activeMatch: '^/docs/(?!CONTRIBUTING)' },
