@@ -51,3 +51,15 @@ test('edit links point to canonical files rather than generated website content'
   assert.equal(editSourcePath('changelog.md'),'CHANGELOG.md')
   assert.equal(editSourcePath('downloads.md'),'site/scripts/prepare.mjs')
 })
+
+
+test('product homepage retains installation, documentation and release links and image lightbox',()=>{
+  const home = readFileSync(new URL('../.vitepress/theme/HomePage.vue',import.meta.url),'utf8')
+  assert.match(home, /withBase\('\/installation\.html'\)/)
+  assert.match(home, /withBase\('\/docs\/'\)/)
+  assert.match(home, /data\.stable/)
+  assert.match(home, /v-if="data\.preview"/)
+  assert.match(home, /:href="widgetLarge" data-lightbox/)
+  assert.match(home, /:href="item\.src" data-lightbox/)
+  assert.match(home, /\/docs\/CONTRIBUTING\.html/)
+})
