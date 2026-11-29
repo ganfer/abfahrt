@@ -1,10 +1,12 @@
 name: Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       prerelease:
-        description: 'Optional beta.N or rc.N (empty = Stable)'
+        description: 'Manual only: beta.N or rc.N (empty = Stable)'
         required: false
         type: string
         default: ''
@@ -34,6 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'push' && 'main' || github.sha }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
@@ -55,8 +58,16 @@ jobs:
         run: |
           CORE="$(cat version.txt)"
           [[ "$CORE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          LATEST="$(gh release view --json tagName --jq .tagName)"
+          LATEST="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
           [ "$(printf '%s\n' "${LATEST#v}" "$CORE" | sort -V | tail -1)" = "$CORE" ] || exit 1
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            SUFFIX="$(node scripts/plan-prerelease.js)"
+            if [ -z "$SUFFIX" ]; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              echo "No new pre-release needed."
+              exit 0
+            fi
+          fi
           if [ -n "$SUFFIX" ]; then
             [[ "$SUFFIX" =~ ^(beta|rc)\.[1-9][0-9]*$ ]] || { echo "::error::Expected beta.N or rc.N"; exit 1; }
             [ "v$CORE" != "$LATEST" ] || { echo "::error::Merge the next Release Please PR before creating a pre-release."; exit 1; }
@@ -66,6 +77,7 @@ jobs:
             VERSION="$CORE"
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -76,6 +88,7 @@ jobs:
         run: node scripts/stamp-prerelease.js
 
       - name: Check whether release already exists
+        if: steps.version.outputs.publish == 'true'
         id: existing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -227,7 +240,7 @@ jobs:
           fi
 
       - name: Open and merge Stable metadata pull request
-        if: steps.version.outputs.prerelease == 'false'
+        if: steps.version.outputs.prerelease == 'false' && steps.version.outputs.publish == 'true' && github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}

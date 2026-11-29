@@ -191,7 +191,7 @@ node --test test/*.test.js
 
 GitHub Actions prüft Syntax, Versionierung und Regressionen. Vier reproduzierbare Produktvorschauen werden mit Demodaten erzeugt; echte iOS-Laufzeittests sind weiterhin erforderlich.
 
-Release Please sammelt Conventional Commits in einem Release-PR und aktualisiert Version und Changelog. Die Veröffentlichung erfolgt weiterhin bewusst über den Release-Workflow. [Release-Ablauf](docs/RELEASING.md).
+Release Please sammelt Conventional Commits in einem Release-PR und aktualisiert Version und Changelog. Pre-releases entstehen automatisch nach Vorbereitung einer neuen Version und weiteren Codeänderungen auf main. Stable wird weiterhin bewusst manuell über den Release-Workflow freigegeben. [Release-Ablauf](docs/RELEASING.md).
 
 ## Datenquellen
 

@@ -280,3 +280,13 @@ test('pre-release packaging stamps matching versions without changing the Stable
     assert.match(workflow, /Open and merge Stable metadata pull request\n\s+if: steps.version.outputs.prerelease == 'false'/);
   } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
 });
+
+
+test('main pushes can publish only planned pre-releases, Stable requires manual dispatch', () => {
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /push:\n\s+branches: \[main\]/);
+  assert.match(workflow, /if \[ "\$GITHUB_EVENT_NAME" = "push" \]; then[\s\S]*?node scripts\/plan-prerelease\.js[\s\S]*?publish=false/);
+  assert.match(workflow, /Open and merge Stable metadata pull request\n\s+if: .*github.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /group: release-main/);
+  assert.match(workflow, /cancel-in-progress: false/);
+});
