@@ -30,8 +30,8 @@ test('foreground opens stored stop without GPS or GTFS sync', async () => {
   await app.main();
   assert.deepEqual(app.calls, ['board']);
 });
-test('foreground still offers nearby search', async () => {
-  const app = boot({choice:1});
+test('first launch without a last stop still uses nearby search', async () => {
+  const app = boot({Keychain:{contains:k=>k==='ABFAHRT_TRIAS_REQUESTOR_REF',get:()=> 'test'}});
   await app.main();
   assert.deepEqual(app.calls, ['nearby']);
 });

@@ -178,8 +178,8 @@ Beim Antippen des Widgets öffnet sich abfahrt in Scriptable:
 
 ```text
 Home-Screen-Widget
-  → letzte Haltestelle direkt öffnen oder GPS-Suche wählen
-  → GPS-Standort (nur bei GPS-Suche)
+  → letzte Haltestelle direkt anzeigen (sofern vorhanden)
+  → optional: Haltestelle wechseln → GPS-Standort
   → Suche nach Haltestellen in der Nähe
   → automatische Auswahl einer passenden angepinnten Haltestelle oder Auswahlmenü
   → gewählte Haltestelle wird gespeichert

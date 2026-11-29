@@ -5,7 +5,7 @@ const test = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'abfahrt.js'), 'utf8');
 
-function startFullscreen({failTrip = false} = {}) {
+function startFullscreen({failTrip = false, pins = []} = {}) {
   class WebViewMock {
     constructor() {
       WebViewMock.current = this;
@@ -24,7 +24,7 @@ function startFullscreen({failTrip = false} = {}) {
     }
   }
   const deps = {
-    Keychain: { contains: () => false, get: () => '' },
+    Keychain: { contains: k => k === 'ABFAHRT_SAVED_STOPS', get: () => JSON.stringify(pins) },
     WebView: WebViewMock,
     Script: { complete() {} },
     events: [{
@@ -49,6 +49,7 @@ function startFullscreen({failTrip = false} = {}) {
     " if (deps.failTrip) throw new Error('Unavailable');" +
     " return deps.tripStops;" +
     "};" +
+    "rememberStop = () => {}; requestWidgetRefresh = () => {};" +
     "return presentDeparturesTable('test-key');",
   );
   assert.notEqual(modified, source, 'Scriptable bootstrap must be replaceable');
@@ -114,5 +115,20 @@ test('only internal event URLs are blocked', async () => {
   assert.equal(instance.shouldAllowRequest({url: 'https://abfahrt-trip.invalid/refresh'}), false);
   await tick();
   instance.dismiss();
+  await running;
+});
+
+test('switching a pinned stop stays inside the fullscreen board', async () => {
+  const {running, getInstance} = startFullscreen({pins:[{stopRef:'test-stop',name:'Testhaltestelle',pinned:true}]});
+  await tick();
+  const web = getInstance();
+  assert.match(web.html, /Haltestelle wechseln/);
+  assert.equal(web.shouldAllowRequest({url:'https://abfahrt-trip.invalid/stops'}),false);
+  await tick();
+  assert.ok(web.calls.some(call=>call.includes('Testhaltestelle') && call.includes('data-stop-index')));
+  assert.equal(web.shouldAllowRequest({url:'https://abfahrt-trip.invalid/select-stop/0'}),false);
+  await tick();
+  assert.ok(web.calls.some(call=>call.includes('window.abfahrtReplaceBoard') && call.includes('Testhaltestelle')));
+  web.dismiss();
   await running;
 });
