@@ -10,11 +10,11 @@
 //
 // Usage:
 //   - Home Screen widget: shows departures for the last selected stop.
-//   - Run the script manually in Scriptable: GPS → nearby stops → selection.
+//   - Run the script manually: nearby stops, automatic pinned-stop selection, fallback on failure.
 //     The selected stop is saved in Keychain and used by the widget afterwards.
 //
 
-const APP_VERSION = '2.0.19';
+const APP_VERSION = '2.0.20';
 const TRIAS_ENDPOINT = 'https://efa-bw.de/trias';
 const DEFAULT_STOPS = [
   'de:08311:30100:0:1',
@@ -1407,12 +1407,12 @@ async function choosePinnedStop(key, options = {}) {
   return true;
 }
 
+let widgetRefreshPending = false;
+
 function requestWidgetRefresh() {
   if (!WIDGET_CONFIG.widget.common.refreshAfterLocationChange) return;
-  // Start a second, explicitly non-interactive run of this script. The
-  // "refresh" parameter exits through the widget-only path before GPS or
-  // fullscreen logic can run.
-  Safari.open('scriptable:///run/' + encodeURIComponent(Script.name()) + '?parameter=refresh');
+  // Do not re-enter Scriptable while the foreground view is being opened.
+  widgetRefreshPending = true;
 }
 
 function rememberStop(stop) {
@@ -1458,12 +1458,77 @@ async function fallbackToLastStop(key, reason) {
   return true;
 }
 
-async function nearbyFlow(key) {
+// Native Scriptable timers bound the wait even if a native promise never settles.
+async function withStartupTimeout(operation, ms, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(operation),
+      new Promise((_, reject) => {
+        timer = Timer.schedule(ms, false, () => reject(new Error(label + ': Zeitlimit erreicht')));
+      }),
+    ]);
+  } finally {
+    if (timer) timer.invalidate();
+  }
+}
+
+async function openForegroundStops(key) {
+  await nearbyFlow(key, { startup: true });
+}
+
+// On automatic launch, avoid an extra acknowledgement or picker when an
+// explicitly configured fallback is available.
+async function openStartupFallback(key, reason) {
+  const mode = WIDGET_CONFIG.location.fallbackMode || 'last';
+  if (mode === 'none') return false;
+  if (mode === 'home') {
+    const home = homeStop();
+    if (home) {
+      rememberStop({ stopRef: home.stopRef, name: home.displayName || home.name });
+      requestWidgetRefresh();
+      await presentDeparturesTable(key, { fallbackReason: reason });
+      return true;
+    }
+  }
+  const hasLast = Keychain.contains(LAST_STOP_REF_KEY) && Boolean(Keychain.get(LAST_STOP_REF_KEY).trim());
+  if (!hasLast) return false;
+  await presentDeparturesTable(key, { fallbackReason: reason });
+  return true;
+}
+
+async function locateNearbyStops(key) {
+  Location.setAccuracyToHundredMeters();
+  console.log('abfahrt: GPS gestartet');
+  const loc = await withStartupTimeout(() => Location.current(), 8000, 'GPS');
+  console.log('abfahrt: GPS abgeschlossen');
+  console.log('abfahrt: TRIAS-Haltestellensuche gestartet');
+  const xml = await withStartupTimeout(() => triasPost(buildNearbyRequest(loc.latitude, loc.longitude, key)), REQUEST_TIMEOUT_MS + 1000, 'TRIAS-Haltestellensuche');
+  const stops = nearbyStopsFromDoc(parseXmlTree(xml));
+  console.log('abfahrt: TRIAS-Haltestellensuche abgeschlossen (' + stops.length + ' Treffer)');
+  return { loc, stops };
+}
+
+function renderStopPicker(stops, message = '') {
+  return '<nav class="trip-toolbar"><button type="button" data-trip-action="back" class="trip-nav-button">‹ Abfahrten</button>' +
+    '<button type="button" data-trip-action="nearby" class="trip-nav-button">📍 In der Nähe suchen</button></nav>' +
+    '<h2>Haltestelle wechseln</h2>' +
+    (message ? '<p class="trip-note">' + htmlEsc(message) + '</p>' : '') +
+    stops.map((stop, index) => '<section class="trip-fixed-banner"><button type="button" data-stop-index="' + index + '"><span>' +
+      htmlEsc(stop.label || stop.displayName || stop.name) + '</span><span aria-hidden="true">›</span></button></section>').join('') +
+    (!stops.length ? '<p class="trip-note">Keine Haltestellen gespeichert. Starte die Umgebungssuche.</p>' : '');
+}
+
+async function nearbyFlow(key, options = {}) {
   let loc;
   try {
     Location.setAccuracyToHundredMeters();
-    loc = await Location.current();
+    console.log('abfahrt: GPS gestartet');
+    loc = await withStartupTimeout(() => Location.current(), 8000, 'GPS');
+    console.log('abfahrt: GPS abgeschlossen');
   } catch (_) {
+    console.warn('abfahrt: GPS fehlgeschlagen oder Zeitlimit erreicht');
+    if (options.startup && await openStartupFallback(key, 'Standort nicht verfügbar')) return;
     if (await choosePinnedStop(key, {
       title: 'Standort nicht verfügbar',
       message: 'GPS ist nicht verfügbar. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1479,10 +1544,14 @@ async function nearbyFlow(key) {
 
   let stops;
   try {
-    const xml = await triasPost(buildNearbyRequest(loc.latitude, loc.longitude, key));
+    console.log('abfahrt: TRIAS-Haltestellensuche gestartet');
+    const xml = await withStartupTimeout(() => triasPost(buildNearbyRequest(loc.latitude, loc.longitude, key)), REQUEST_TIMEOUT_MS + 1000, 'TRIAS-Haltestellensuche');
     const doc = parseXmlTree(xml);
     stops = nearbyStopsFromDoc(doc);
+    console.log('abfahrt: TRIAS-Haltestellensuche abgeschlossen (' + stops.length + ' Treffer)');
   } catch (_) {
+    console.warn('abfahrt: TRIAS-Haltestellensuche fehlgeschlagen oder Zeitlimit erreicht');
+    if (options.startup && await openStartupFallback(key, 'Umgebungssuche nicht verfügbar')) return;
     if (await choosePinnedStop(key, {
       title: 'Haltestellensuche nicht verfügbar',
       message: 'Die Haltestellen in deiner Nähe konnten gerade nicht geladen werden. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1497,6 +1566,7 @@ async function nearbyFlow(key) {
   }
 
   if (!stops.length) {
+    if (options.startup && await openStartupFallback(key, 'Keine Haltestellen in der Nähe gefunden')) return;
     if (await choosePinnedStop(key, {
       title: 'Keine Haltestellen in der Nähe',
       message: 'In deiner Nähe wurden keine Haltestellen gefunden. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1510,6 +1580,7 @@ async function nearbyFlow(key) {
     return;
   }
 
+  stops.sort((a, b) => (stopDistanceMeters(a, loc) ?? Infinity) - (stopDistanceMeters(b, loc) ?? Infinity));
   const pinned = savedStops().filter((s) => s.pinned === true);
   const recent = recentStops();
 
@@ -1679,19 +1750,19 @@ function renderTripProgressHTML(selected, stops, originName, pinned = false) {
     '<p class="trip-note">Live-Prognose, wenn vorhanden, sonst Fahrplan. Minuten zählen ab jetzt.</p>';
 }
 
-async function presentDeparturesTable(key, context = null) {
+async function buildDeparturesPage(key, context = null) {
+  const selectedStop = context?.selectedStop || null;
   const hasLastStop =
     Keychain.contains(LAST_STOP_REF_KEY) &&
     Keychain.get(LAST_STOP_REF_KEY).trim() !== '';
-  const lastRef = hasLastStop ? Keychain.get(LAST_STOP_REF_KEY) : '';
-  const activePin = hasLastStop ? activePinnedStop(lastRef) : null;
-  const stopRefs = activePin ? stopRefsFor(activePin) : hasLastStop ? [lastRef] : DEFAULT_STOPS;
-  const title =
+  const lastRef = selectedStop ? selectedStop.stopRef : hasLastStop ? Keychain.get(LAST_STOP_REF_KEY) : '';
+  const activePin = lastRef ? activePinnedStop(lastRef) : null;
+  const stopRefs = activePin ? stopRefsFor(activePin) : lastRef ? [lastRef] : DEFAULT_STOPS;
+  const title = selectedStop ? (selectedStop.displayName || selectedStop.name) :
     hasLastStop && Keychain.contains(LAST_STOP_NAME_KEY)
       ? Keychain.get(LAST_STOP_NAME_KEY)
       : 'Bertoldsbrunnen';
 
-  try {
     const currentFixed = fixedTrip();
     const resumeSelected = context?.resumeFixed && currentFixed ? { ...currentFixed } : null;
     let initialTripHTML = '';
@@ -1742,7 +1813,7 @@ async function presentDeparturesTable(key, context = null) {
     const pinTitle = activePin ? 'Angepinnte Haltestelle' : 'Nicht angepinnt';
     const locationMeta = context?.autoSelected && Number.isFinite(context.distance)
       ? ' · 📍 ' + Math.round(context.distance) + ' m'
-      : '';
+      : context?.fallbackReason ? ' · ' + context.fallbackReason : '';
 
     const defs = [
       { key: 'line', label: 'Linie', value: (r) => r.line || '–', cls: 'line' },
@@ -2175,6 +2246,7 @@ async function presentDeparturesTable(key, context = null) {
     </div>
   </section>
 
+  <nav class="trip-toolbar"><button type="button" class="trip-nav-button" data-trip-action="stops">📍 Haltestelle wechseln</button></nav>
   <section id="trip-fixed-banner" class="trip-fixed-banner" ${currentFixed ? '': 'hidden'}>
     <button type="button" data-trip-action="resume"><span><strong>📌 Aktuelle Fahrt fortsetzen</strong>
       <small id="trip-fixed-summary">${currentFixed ? htmlEsc(fixedTripDisplay(currentFixed)) : ''}</small></span>
@@ -2196,11 +2268,15 @@ async function presentDeparturesTable(key, context = null) {
     window.abfahrtEmit = function(action) {
       if (action.type === 'open' && Number.isInteger(action.index) && action.index >= 0) {
         window.location.href = 'https://abfahrt-trip.invalid/open/' + action.index;
-      } else if (['back', 'refresh', 'resume', 'pin', 'unpin'].includes(action.type)) {
+      } else if (action.type === 'select-stop' && Number.isInteger(action.index) && action.index >= 0) {
+        window.location.href = 'https://abfahrt-trip.invalid/select-stop/' + action.index;
+      } else if (['back', 'refresh', 'resume', 'pin', 'unpin', 'stops', 'nearby'].includes(action.type)) {
         window.location.href = 'https://abfahrt-trip.invalid/' + action.type;
       }
     };
     document.addEventListener('click', function(event) {
+      const stop = event.target.closest('[data-stop-index]');
+      if (stop) { window.abfahrtEmit({type: 'select-stop', index: Number(stop.dataset.stopIndex)}); return; }
       const action = event.target.closest('[data-trip-action]');
       if (action) { window.abfahrtEmit({type: action.dataset.tripAction}); return; }
       const row = event.target.closest('tr[data-trip-index]');
@@ -2239,6 +2315,14 @@ async function presentDeparturesTable(key, context = null) {
       if (shortcut) shortcut.hidden = !summary;
       if (label) label.textContent = summary || '';
     };
+    window.abfahrtReplaceBoard = function(html) {
+      const next = new DOMParser().parseFromString(html, 'text/html');
+      ['abfahrt-board', 'abfahrt-trip'].forEach(function(id) {
+        document.getElementById(id).replaceWith(next.getElementById(id));
+      });
+      window.abfahrtShowBoard();
+      window.abfahrtUpdateCountdowns();
+    };
     window.abfahrtShowBoard = function() {
       document.getElementById('abfahrt-trip').hidden = true;
       document.getElementById('abfahrt-board').hidden = false;
@@ -2259,6 +2343,14 @@ async function presentDeparturesTable(key, context = null) {
 </body>
 </html>`;
 
+    return { html, rows, title, resumeSelected, initialStops };
+}
+
+async function presentDeparturesTable(key, context = null) {
+  try {
+    let { html, rows, title, resumeSelected, initialStops } = await buildDeparturesPage(key, context);
+    let stopChoices = [];
+    console.log('abfahrt: Vollbild wird geöffnet');
     const web = new WebView();
     const commandQueue = [];
     let notifyCommand = null;
@@ -2268,11 +2360,13 @@ async function presentDeparturesTable(key, context = null) {
     // The original departure table renders with only loadHTML + present.
     web.shouldAllowRequest = (request) => {
       const url = String(request?.url || '');
-      const match = /^https:\/\/abfahrt-trip\.invalid\/(?:open\/(\d+)|back|refresh|resume|pin|unpin)\/?$/.exec(url);
+      const match = /^https:\/\/abfahrt-trip\.invalid\/(?:open\/(\d+)|select-stop\/(\d+)|back|refresh|resume|pin|unpin|stops|nearby)\/?$/.exec(url);
       if (!match) return true;
       const command = match[1] !== undefined
         ? { type: 'open', index: Number(match[1]) }
-        : { type: url.substring(url.lastIndexOf('/') + 1) };
+        : match[2] !== undefined
+          ? { type: 'select-stop', index: Number(match[2]) }
+          : { type: url.replace(/\/$/, '').substring(url.replace(/\/$/, '').lastIndexOf('/') + 1) };
       if (notifyCommand) {
         const notify = notifyCommand;
         notifyCommand = null;
@@ -2299,10 +2393,62 @@ async function presentDeparturesTable(key, context = null) {
           nextCommand,
         ]);
         if (!command) break;
+        if (command.type === 'stops' || command.type === 'nearby') {
+          stopChoices = pinnedStops().map(stop => ({ ...stop, label: pinnedLabel(stop) }));
+          let message = 'Angepinnte Haltestellen';
+          if (command.type === 'nearby') {
+            await web.evaluateJavaScript('window.abfahrtShowError(' + JSON.stringify(renderStopPicker([], 'Haltestellen werden gesucht …')) + ');');
+            try {
+              const {loc, stops} = await locateNearbyStops(key);
+              const pins = pinnedStops();
+              const nearby = stops.map(stop => {
+                const pin = pinnedStopFor(stop, pins);
+                const distance = stopDistanceMeters(stop, loc);
+                return { ...stop, displayName: pin?.displayName || stop.name, label: (pin ? pinnedLabel(pin) : stop.name) + (distance === null ? '' : ' · ' + Math.round(distance) + ' m'), distance, pin };
+              });
+              // Preserve the configured automatic selection of a nearby pinned stop.
+              if (WIDGET_CONFIG.location.autoSelectSavedStop) {
+                const radius = Math.max(0, Number(WIDGET_CONFIG.location.savedStopRadiusMeters) || 200);
+                const nearest = nearby.filter(stop => stop.pin && stop.distance !== null && stop.distance <= radius).sort((a,b) => a.distance-b.distance)[0];
+                if (nearest) {
+                  const page = await buildDeparturesPage(key, {selectedStop: nearest, autoSelected: true, distance: nearest.distance});
+                  await web.evaluateJavaScript('window.abfahrtReplaceBoard(' + JSON.stringify(page.html) + ');');
+                  rememberStop({stopRef: nearest.stopRef, name: nearest.displayName});
+                  requestWidgetRefresh();
+                  rows = page.rows; title = page.title;
+                  selectedRow = null; selectedStops = []; stopChoices = [];
+                  continue;
+                }
+              }
+              stopChoices = [...nearby, ...stopChoices.filter(pin => !nearby.some(stop => sameStop(pin, stop)))];
+              message = nearby.length ? 'Haltestellen in der Nähe und Favoriten' : 'Keine Haltestellen in der Nähe gefunden.';
+            } catch (_) {
+              message = 'Umgebungssuche nicht verfügbar. Wähle einen Favoriten oder kehre zu den Abfahrten zurück.';
+            }
+          }
+          await web.evaluateJavaScript('window.abfahrtShowError(' + JSON.stringify(renderStopPicker(stopChoices, message)) + ');');
+          continue;
+        }
+        if (command.type === 'select-stop') {
+          const stop = stopChoices[command.index];
+          if (!stop) continue;
+          try {
+            const page = await buildDeparturesPage(key, {selectedStop: stop});
+            await web.evaluateJavaScript('window.abfahrtReplaceBoard(' + JSON.stringify(page.html) + ');');
+            rememberStop({stopRef: stop.stopRef, name: stop.displayName || stop.name});
+            requestWidgetRefresh();
+            rows = page.rows; title = page.title;
+            selectedRow = null; selectedStops = []; stopChoices = [];
+          } catch (_) {
+            await web.evaluateJavaScript('window.abfahrtShowError(' + JSON.stringify(renderStopPicker(stopChoices, 'Abfahrten nicht verfügbar. Bitte erneut versuchen.')) + ');');
+          }
+          continue;
+        }
         if (command.type === 'back') {
           await web.evaluateJavaScript('window.abfahrtShowBoard();');
           selectedRow = null;
           selectedStops = [];
+          stopChoices = [];
           continue;
         }
         if (command.type === 'pin' || command.type === 'unpin') {
@@ -2385,6 +2531,13 @@ async function presentDeparturesTable(key, context = null) {
       }
     }
     await presented;
+    // Refresh only after the user has closed the foreground WebView.
+    if (widgetRefreshPending) {
+      widgetRefreshPending = false;
+      try {
+        Safari.open('scriptable:///run?scriptName=' + encodeURIComponent(Script.name()) + '&parameter=refresh');
+      } catch (_) { console.warn('abfahrt: Widget-Neustart nicht verfügbar'); }
+    }
   } catch (e) {
     const alert = new Alert();
     alert.title = 'Abfahrten nicht verfügbar';
@@ -2435,8 +2588,9 @@ async function setupMode() {
 
 async function main() {
   WIDGET_CONFIG = await loadWidgetConfig();
-  await autoSyncOfflineData();
   const present = !config.runsInWidget;
+  // Never block the interactive launch on an optional cache refresh.
+  if (!present) await autoSyncOfflineData();
   const parameter = rawParameter();
   const wantsSetup = parameter.toLowerCase() === 'setup';
   const wantsRefresh = parameter.toLowerCase() === 'refresh';
@@ -2508,13 +2662,13 @@ async function main() {
       if (choice === 0) {
         await presentDeparturesTable(key, { resumeFixed: true });
       } else if (choice === 1) {
-        await nearbyFlow(key);
+        await openForegroundStops(key);
       } else {
         Script.complete();
       }
       return;
     }
-    await nearbyFlow(key);
+    await openForegroundStops(key);
     return;
   }
 
