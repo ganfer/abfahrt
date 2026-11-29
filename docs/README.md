@@ -80,3 +80,7 @@ README
 ```
 
 Die eigentliche Laufzeit steckt in `abfahrt.js`, während `abfahrt-config.js` sowohl die Benutzereinstellungen als auch Installation, Update, Recovery und Deinstallation verwaltet.
+
+## Veröffentlichung
+
+- [Release-Ablauf und Pre-releases](RELEASING.md)

@@ -244,3 +244,39 @@ test('release workflow generates native categorized release notes before staging
   assert.match(read('.github/release.yml'), /release:skip/);
   assert.match(read('.github/release.yml'), /"\*"/);
 });
+
+
+test('Release Please prepares versions but does not publish; CI only verifies', () => {
+  const workflow = read('.github/workflows/release-please.yml');
+  const config = JSON.parse(read('release-please-config.json'));
+  assert.equal(config['skip-github-release'], true);
+  assert.match(workflow, /skip-github-release: true/);
+  assert.match(workflow, /git merge-base --is-ancestor/);
+  assert.match(workflow, /autorelease: pending/);
+  assert.doesNotMatch(read('.github/workflows/ci.yml'), /git push|Auto-bump/);
+});
+
+test('pre-release packaging stamps matching versions without changing the Stable README or Release Please manifest', () => {
+  const os = require('node:os');
+  const {execFileSync} = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'abfahrt-preview-'));
+  try {
+    const core = read('version.txt').trim().split('-')[0];
+    const preview = core + '-beta.10';
+    for (const name of ['abfahrt.js','abfahrt-config.js','README.md','version.txt','.release-please-manifest.json']) {
+      const original = read(name);
+      const source = name === 'version.txt' ? core + '\n' : original.replace(new RegExp("(const APP_VERSION = '|Entwicklungsversion: v)"+core.replaceAll('.','\\.')+"-(?:beta|rc)\\.[1-9]\\d*",'g'), '$1'+core);
+      fs.writeFileSync(path.join(tmp,name),source);
+    }
+    const before = fs.readFileSync(path.join(tmp,'README.md'),'utf8').match(/^\*\*Stabile Version:.*$/m)[0];
+    const manifest = fs.readFileSync(path.join(tmp,'.release-please-manifest.json'),'utf8');
+    execFileSync(process.execPath,[path.join(root,'scripts/stamp-prerelease.js')],{cwd:tmp,env:{...process.env,VERSION:preview}});
+    execFileSync(process.execPath,[path.join(root,'scripts/check-version-bump.js')],{cwd:tmp});
+    assert.equal(fs.readFileSync(path.join(tmp,'version.txt'),'utf8').trim(),preview);
+    assert.equal(fs.readFileSync(path.join(tmp,'README.md'),'utf8').match(/^\*\*Stabile Version:.*$/m)[0],before);
+    assert.equal(fs.readFileSync(path.join(tmp,'.release-please-manifest.json'),'utf8'),manifest);
+    const workflow = read('.github/workflows/release.yml');
+    assert.match(workflow, /--draft=false --prerelease --latest=false/);
+    assert.match(workflow, /Open and merge Stable metadata pull request\n\s+if: steps.version.outputs.prerelease == 'false'/);
+  } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
+});

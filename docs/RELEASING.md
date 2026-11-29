@@ -17,7 +17,7 @@ Pre-releases verändern weder Stable-Metadaten noch version.txt auf main. Der Pr
 
 ## Stable
 
-Nach erfolgreichem Gerätetest Release auf main mit leerem prerelease-Feld starten. Der Workflow veröffentlicht die auf main vorbereitete Version und synchronisiert die Stable-Metadaten. Bis zur Veröffentlichung blockiert Release Please die Vorbereitung der nächsten Version. Nach Veröffentlichung startet der nächste Zyklus auf Push nach main oder per Workflow Dispatch.
+Nach erfolgreichem Gerätetest Release auf main mit leerem prerelease-Feld starten. Der Workflow veröffentlicht die auf main vorbereitete Version und synchronisiert die Stable-Metadaten. Bis zur Veröffentlichung blockiert Release Please die Vorbereitung der nächsten Version. Nach Veröffentlichung startet der nächste Zyklus auf Push nach main oder per Workflow Dispatch. Der Release-Please-Workflow schließt den zum veröffentlichten Tag gehörenden ausstehenden Release-PR anhand von Version und Git-Ancestry ab. Das CHANGELOG enthält den Stand der Release-Vorbereitung; die finalen GitHub Release Notes enthalten zusätzlich die Änderungen während der Beta-/RC-Testphase.
 
 Der Bootstrap installiert weiterhin Stable. Bestehende Development-Nutzer wechseln beim ersten Start der neuen Config zu Pre-release. Nutzer mit v2.1.0 können die neuen Kanäle erst nach Installation der neuen Config auswählen; für den ersten Gerätetest können die beiden geprüften JavaScript-Assets der Vorabversion manuell in Scriptable übernommen werden (gleiche Skriptnamen, persönliche Konfiguration beibehalten).
 
