@@ -1,10 +1,16 @@
 # Dokumentation
 
-Willkommen in der technischen Dokumentation von **abfahrt**.
+Willkommen in der Dokumentation von **abfahrt**.
 
 Wenn du abfahrt einfach nur installieren und verwenden möchtest, starte mit dem [README im Repository](../README.md).
 
-## Themen
+## Für Anwender
+
+- [Benutzerhandbuch](USAGE.md) – Nutzung, Konfiguration, Standardwerte, Updates und Fehlerbehebung
+- [Fahrtverlauf und fixierte Fahrten](FAHRTVERLAUF.md) – Bedienung und Grenzen der Fahrtverfolgung
+- [Schnellinstallation](../README.md#installation)
+
+## Technische Themen
 
 ### [TRIAS und Requester-Key](TRIAS.md)
 

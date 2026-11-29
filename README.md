@@ -1,9 +1,18 @@
 # abfahrt
 
+**Die nächste Bahn auf einen Blick.**
+
+Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – direkt auf dem iPhone oder iPad mit [Scriptable](https://scriptable.app/). Öffne das Widget, finde Haltestellen in deiner Nähe und sieh sofort, wann die nächste Verbindung fährt.
+
+[![Stable Release](https://img.shields.io/github/v/release/ganfer/abfahrt?label=Stable)](https://github.com/ganfer/abfahrt/releases/latest)
+[![CI](https://github.com/ganfer/abfahrt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ganfer/abfahrt/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Plattform-iOS%20%2F%20iPadOS-lightgrey)](https://apps.apple.com/app/scriptable/id1405459188)
+
+[Installation](#installation) · [Funktionen](#funktionen) · [Dokumentation](docs/README.md) · [Releases](https://github.com/ganfer/abfahrt/releases) · [Issues](https://github.com/ganfer/abfahrt/issues)
+
 **Entwicklungsversion: v2.0.20**  
 **Stabile Version: v2.0.20**
-
-**abfahrt** ist ein schnelles Scriptable-Widget für iPhone und iPad, das dir die nächsten Abfahrten des öffentlichen Nahverkehrs in Baden-Württemberg zeigt – mit Echtzeitdaten, Verspätungen, Ausfällen, GPS-Haltestellensuche, angepinnten Haltestellen und einem Offline-Fahrplan als Fallback.
 
 ## Vorschau
 
@@ -42,328 +51,138 @@
 
 > Die Vorschauen verwenden feste Demodaten. Sie werden automatisch erzeugt und benötigen weder einen TRIAS-Key noch einen echten Standort. Ein Klick auf ein Bild öffnet die jeweilige Vorschau in voller Größe.
 
-## Warum gibt es abfahrt?
+## Funktionen
 
-Die Idee entstand aus einem sehr einfachen Problem: Ich wollte nicht jedes Mal eine große ÖPNV-App öffnen, eine Haltestelle suchen und mich durch mehrere Ansichten tippen, nur um eine Frage zu beantworten:
+| Funktion | Beschreibung |
+| --- | --- |
+| Echtzeit-Abfahrten | Linie, Richtung, Gleis, Restzeit, Verspätungen und Ausfälle über MobiData BW. |
+| Standort | Haltestellen in der Nähe finden; passende angepinnte Haltestelle automatisch auswählen. |
+| Widgets | Small, Medium, Large und Extra Large mit individuell konfigurierbarem Layout. |
+| Vollbild | Abfahrten nach Zeit, Gleis, Richtung oder Linie sortieren und gruppieren. |
+| Fahrtverlauf | Nachfolgende Haltestellen, Ankunftszeiten und Restminuten anzeigen; eine Fahrt fixieren und später fortsetzen. |
+| Favoriten und Filter | Eigene Haltestellennamen, Rollen, mehrere Steige sowie Linien- und Richtungsfilter. |
+| Offline-Fahrplan | Lokale GTFS-Sollfahrplandaten als Fallback für relevante Haltestellen. |
+| Wartung | Stable-/Development-Updates, Diagnose, Backup, Recovery und Deinstallation. |
 
-**Wann kommt die nächste Bahn – und wann muss ich loslaufen?**
+## Installation
 
-Gerade in einer Stadt mit Straßenbahn ist man oft sowieso in der Nähe einer Haltestelle. Vielleicht sitzt man noch in einer Kneipe, steht bei Freunden vor der Tür oder läuft gerade durch die Innenstadt. Statt zuerst die passende Haltestelle in einer offiziellen App zu suchen, reicht bei abfahrt ein Tap auf das Widget.
+### Voraussetzungen
 
-Der Ablauf ist bewusst kurz:
+- iPhone oder iPad mit [Scriptable aus dem App Store](https://apps.apple.com/app/scriptable/id1405459188).
+- Persönlicher TRIAS-Requester-Key von MobiData BW. [So beantragst du den Zugang](docs/TRIAS.md#zugang-beantragen).
+- Internetverbindung für Installation und Live-Abfahrten; Standortfreigabe für die Umgebungssuche.
 
-```text
-Widget antippen
-  → Standort wird erst jetzt abgefragt
-  → Haltestellen in der Nähe werden erkannt
-  → passende angepinnte Haltestelle wird optional automatisch gewählt
-  → nächste Abfahrten erscheinen
-```
+### Schnellinstallation
 
-Das Home-Screen-Widget selbst verwendet **keine dauerhafte Standortabfrage**. Es zeigt die zuletzt aktive Haltestelle und lädt deren Abfahrten. Erst wenn du das Widget antippst und abfahrt im Vordergrund öffnest, wird der Standort verwendet. Dadurch bleibt die Bedienung schnell und unnötige Hintergrundortung wird vermieden.
-
-abfahrt ist außerdem keine eigene App: Im Kern sind es JavaScript-Dateien, die in [Scriptable](https://scriptable.app/) laufen. Das Projekt ist bewusst leichtgewichtig geblieben, auch wenn inzwischen viele Einstellungen und Komfortfunktionen dazugekommen sind.
-
-## Für wen ist abfahrt gedacht?
-
-abfahrt richtet sich vor allem an Menschen in **Baden-Württemberg**, die möglichst schnell sehen möchten, was an der nächsten Haltestelle fährt.
-
-Besonders praktisch ist es in Städten mit Straßenbahn- oder Stadtbahnnetzen, wenn in der direkten Umgebung nur wenige Haltestellen oder Steige relevant sind. Es funktioniert aber grundsätzlich überall dort, wo die verwendete TRIAS-Schnittstelle von MobiData BW passende Haltestellen- und Abfahrtsdaten liefert.
-
-## Was kann abfahrt?
-
-- **Echtzeit-Abfahrten** über die TRIAS-Schnittstelle von MobiData BW
-- Anzeige von **Verspätungen und Ausfällen**
-- **GPS-Suche** nach Haltestellen in der Nähe
-- automatische Auswahl einer **angepinnten Haltestelle** innerhalb eines konfigurierbaren Radius
-- angepinnte Haltestellen mit eigenen Namen und Rollen wie **Home, Work, Love, Pub, Favorite oder Transfer**
-- mehrere StopRefs pro logischer Haltestelle, z. B. für mehrere Steige
-- optionale **Linien- und Richtungsfilter** pro Haltestelle
-- Widgets in **Small, Medium, Large und Extra Large**
-- eigene Layout-Einstellungen für jede Widget-Größe
-- **Vollbildansicht** mit konfigurierbarer Sortierung nach Abfahrtszeit, Gleis, Richtung oder Linie – inklusive Gruppenüberschriften bei Gleis, Richtung und Linie
-- **Offline-Fallback** auf vorbereitete GTFS-Sollfahrplandaten
-- automatischer **Stable-/Development-Updater**
-- Diagnose, Backup/Wiederherstellung, Recovery und saubere Deinstallation
-
-## Bevor du startest: TRIAS-Requester-Key beantragen
-
-Für Live-Abfahrten benötigt abfahrt einen persönlichen **TRIAS-Requester-Key** von MobiData BW. Ohne diesen Key kann abfahrt keine regulären TRIAS-Anfragen an die EFA-BW-Schnittstelle senden.
-
-Der Zugang wird direkt bei MobiData BW per E-Mail beantragt:
-
-**E-Mail:** [mobidata-bw@nvbw.de](mailto:mobidata-bw@nvbw.de)
-
-MobiData BW bittet aktuell um folgende Angaben:
-
-- Vor- und Nachname
-- Name der Institution; bei Privatpersonen reicht der vollständige Name
-- Anschrift
-- E-Mail-Adresse, die als Kontakt hinterlegt werden soll
-- möglichst eine kurze Beschreibung des Projekts bzw. Anwendungsfalls
-
-Eine kurze Beschreibung wie „Privates Scriptable-Widget zur Anzeige von ÖPNV-Abfahrten in Baden-Württemberg über die TRIAS-API“ reicht für den Kontext bereits aus. Die Bearbeitungsdauer wird von MobiData BW nicht verbindlich angegeben.
-
-Offizielle Informationen zum Zugang:  
-<https://mobidata-bw.de/dataset/trias>
-
-Mehr Hintergründe dazu findest du unter [TRIAS und Requester-Key](docs/TRIAS.md).
-
-## Schnellinstallation
-
-### 1. Scriptable installieren
-
-Installiere [Scriptable aus dem App Store](https://apps.apple.com/app/scriptable/id1405459188).
-
-### 2. Requester-Key bereithalten
-
-Beantrage zuerst deinen persönlichen TRIAS-Requester-Key wie oben beschrieben.
-
-### 3. Neues Script anlegen
-
-Öffne Scriptable und gehe bei Bedarf in die Übersicht **All Scripts** (Alle Skripte). Tippe auf **+** unten in der Mitte (Scriptable ab Version 1.8; in älteren Versionen oben rechts).
-
-<p align="center">
-  <img src="docs/assets/install/scriptable-01-new-script.svg" alt="Scriptable 1.8: neues Skript über das Plus unten anlegen" width="280">
-</p>
-
-### 4. Diese eine Zeile einfügen
-
-Kopiere die folgende Zeile vollständig in das neue Script:
+1. Öffne Scriptable, wechsle bei Bedarf zu **All Scripts** und tippe auf **+** unten mittig (Scriptable 1.8; bei älteren Versionen oben rechts).
+2. Füge den folgenden Einzeiler vollständig in das neue Skript ein.
 
 ```js
 await eval(await new Request("https://raw.githubusercontent.com/ganfer/abfahrt/main/abfahrt-install.js").loadString())
 ```
 
-<p align="center">
-  <img src="docs/assets/install/scriptable-02-paste.svg" alt="Scriptable 1.8: Installationscode in den Editor einfügen" width="280">
-</p>
+3. Tippe unten rechts im Editor auf **▶︎ (Run)**. Der Bootstrap-Installer installiert das aktuelle Stable Release.
+4. Öffne anschließend `abfahrt` und hinterlege deinen TRIAS-Requester-Key. Das temporäre Installationsskript entfernt sich nach erfolgreicher Installation automatisch.
 
-### 5. Installation starten
+<table>
+  <tr>
+    <td align="center"><a href="docs/assets/install/scriptable-01-new-script.svg"><img src="docs/assets/install/scriptable-01-new-script.svg" alt="All Scripts: Plus unten mittig" width="160"></a><br><sub>1. Neues Skript</sub></td>
+    <td align="center"><a href="docs/assets/install/scriptable-02-paste.svg"><img src="docs/assets/install/scriptable-02-paste.svg" alt="Scriptable-Editor: Installationscode einfügen" width="160"></a><br><sub>2. Code einfügen</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/assets/install/scriptable-03-run.svg"><img src="docs/assets/install/scriptable-03-run.svg" alt="Scriptable-Editor: Run unten rechts" width="160"></a><br><sub>3. Ausführen</sub></td>
+    <td align="center"><a href="docs/assets/install/scriptable-04-finished.svg"><img src="docs/assets/install/scriptable-04-finished.svg" alt="Installierte Skripte abfahrt und abfahrt-config" width="160"></a><br><sub>4. Fertig</sub></td>
+  </tr>
+</table>
 
-Tippe im neuen Scriptable-Editor unten rechts auf **▶︎ (Run)**, um das Skript auszuführen. Der kleine Bootstrap-Installer ermittelt automatisch das aktuelle **Stable Release** und installiert die benötigten Dateien.
+<sub>Nachgezeichnete Illustrationen anhand echter Aufnahmen von Scriptable 1.8 im Dunkelmodus. Die Oberfläche kann je nach Version und Gerät abweichen.</sub>
 
-<p align="center">
-  <img src="docs/assets/install/scriptable-03-run.svg" alt="Scriptable 1.8: Run-Taste unten rechts im Editor" width="280">
-</p>
+### Widget hinzufügen
 
-### 6. abfahrt einmal starten
+Halte den Home Screen gedrückt, füge ein **Scriptable-Widget** hinzu und wähle `abfahrt` als Skript. Das Parameterfeld bleibt leer. Wähle die gewünschte Widget-Größe.
 
-Nach erfolgreicher Installation findest du in der Skriptübersicht von Scriptable zwei Kacheln:
+## Nutzung
 
-- `abfahrt`
-- `abfahrt-config`
+Das **Home-Screen-Widget** zeigt die zuletzt aktive Haltestelle. Beim Öffnen im Vordergrund sucht abfahrt nach Haltestellen in der Nähe und wählt eine passende angepinnte Haltestelle automatisch aus oder zeigt die Haltestellenauswahl. Schlägt die Suche fehl, kann eine konfigurierte Ersatzhaltestelle verwendet werden.
 
-Das temporäre Installationsscript entfernt sich automatisch.
+- Tippe im Vollbild auf eine Abfahrt, um ihren [Fahrtverlauf](docs/FAHRTVERLAUF.md) anzuzeigen.
+- Fixiere bei Bedarf eine Fahrt, um sie unterwegs wieder zu öffnen.
+- Über **Haltestelle wechseln** kannst du eine andere Haltestelle aufrufen.
+- Öffne `abfahrt-config`, um Layout, Standortverhalten, Favoriten und Filter anzupassen.
 
-<p align="center">
-  <img src="docs/assets/install/scriptable-04-finished.svg" alt="Scriptable: abfahrt und abfahrt-config nach der Installation" width="280">
-</p>
+Alle Optionen, Standardwerte und Einstellungen stehen im [Benutzerhandbuch](docs/USAGE.md).
 
-Starte **`abfahrt` einmal direkt in Scriptable**. Beim ersten Start wirst du nach deinem TRIAS-Requester-Key gefragt. Der Key wird im iOS-Keychain gespeichert und muss nicht im Widget-Parameter hinterlegt werden.
+## Updates
 
-### 7. Widget hinzufügen
+Öffne **abfahrt-config → Updates**.
 
-Füge auf dem Home Screen ein Scriptable-Widget hinzu und wähle als Script **`abfahrt`**. Das Widget-Parameterfeld kann leer bleiben.
-
-Du kannst Small-, Medium-, Large- oder Extra-Large-Widgets verwenden. Jede Größe besitzt eine eigene Layout-Konfiguration.
-
-> Alle vier Installationsgrafiken orientieren sich an echten Aufnahmen von Scriptable 1.8 unter iOS 27 im Dunkelmodus. Gelbe Markierungen dienen als Bedienhilfe. Die Illustrationen sind nachgezeichnet; je nach Version und Gerätegröße kann die Oberfläche abweichen.
-
-## So funktioniert die Nutzung
-
-Das Widget zeigt die Abfahrten der aktuell gespeicherten Haltestelle. Wenn noch nie eine Haltestelle gewählt wurde, verwendet abfahrt **Bertoldsbrunnen in Freiburg** als initialen Standard.
-
-Beim Antippen des Widgets öffnet sich abfahrt in Scriptable:
-
-```text
-Home-Screen-Widget
-  → GPS-Standort (mit Zeitlimit)
-  → bei Fehler direkt zur konfigurierten Ersatzhaltestelle, sofern verfügbar
-  → Suche nach Haltestellen in der Nähe
-  → automatische Auswahl einer passenden angepinnten Haltestelle oder Auswahlmenü
-  → gewählte Haltestelle wird gespeichert
-  → Widget kann direkt aktualisiert werden
-  → Vollbildansicht mit Abfahrten
-```
-
-Wenn GPS nicht verfügbar ist oder keine Haltestelle gefunden wird, kann abfahrt – je nach Einstellung – auf die letzte Haltestelle, **🏠 Home** oder die angepinnten Haltestellen ausweichen.
-
-## Konfiguration
-
-Starte **`abfahrt-config`** in Scriptable. Änderungen werden beim Verlassen eines Untermenüs automatisch gespeichert.
-
-### Widget
-
-Die Widget-Konfiguration ist in **Allgemein, Small, Medium, Large und Extra Large** aufgeteilt.
-
-Für jede Widget-Größe kannst du unter anderem einstellen:
-
-- Anzahl der Abfahrten
-- sichtbare Spalten
-- relative Spaltenbreiten
-- Zeilen- und Spaltenabstände
-- Schriftgrößen
-- Badge-Höhe
-- Spaltenüberschriften
-
-Unter **Allgemein** liegen größenübergreifende Einstellungen, zum Beispiel die Widget-Aktualisierung nach dem Schließen der Vollbildansicht und die Anwendung haltestellenspezifischer Filter.
-
-### Vollbild
-
-Für die Vollbildansicht kannst du unter anderem konfigurieren:
-
-- Anzahl der Abfahrten
-- sichtbare Spalten
-- relative Spaltenbreiten
-- Schriftgröße
-- mehrzeilige Zielanzeige
-- Anwendung von Haltestellenfiltern
-- Sortierung nach **Abfahrtszeit, Gleis, Richtung oder Linie**
-
-Bei Sortierung nach Gleis, Richtung oder Linie werden die Abfahrten zusätzlich mit passenden Gruppenüberschriften gegliedert. Innerhalb jeder Gruppe bleibt die Abfahrtszeit das zweite Sortierkriterium. Die Sortierung nach Abfahrtszeit bleibt eine durchgehende chronologische Liste ohne zusätzliche Überschriften.
-
-### Standort
-
-Die Standortlogik kann automatisch eine angepinnte Haltestelle wählen, wenn sie innerhalb des eingestellten Radius liegt. Standardmäßig beträgt der Radius **200 m**.
-
-Für Fehler bei Standort oder Haltestellensuche stehen folgende Fallbacks zur Verfügung:
-
-- letzte Haltestelle
-- **🏠 Home**
-- kein Fallback
-
-Wenn **Home** gewählt ist, aber keine Home-Haltestelle existiert, wird die zuletzt aktive Haltestelle verwendet.
-
-### Haltestellen
-
-Haltestellen können aus der Liste zuletzt verwendeter Haltestellen angepinnt oder direkt über TRIAS gesucht werden.
-
-Eine angepinnte Haltestelle kann:
-
-- einen eigenen Anzeigenamen besitzen
-- eine Rolle erhalten
-- aus mehreren TRIAS-StopRefs bestehen
-- Linien per Whitelist oder Blacklist filtern
-- Ziele/Richtungen per Whitelist oder Blacklist filtern
-
-Eigene Rollen können mit individuellem Emoji und Namen erstellt werden. Es kann genau eine Home-Haltestelle geben.
-
-### Offline-Daten
-
-TRIAS bleibt immer die primäre Quelle. Wenn eine Abfahrtsanfrage fehlschlägt, kann abfahrt für geeignete angepinnte oder zuletzt verwendete Haltestellen auf lokal zwischengespeicherte **GTFS-Sollfahrplandaten** zurückfallen.
-
-Es werden nur die tatsächlich benötigten Datenshards geladen. Die Daten können automatisch oder manuell aktualisiert werden.
-
-Details: [Offline-GTFS](docs/GTFS.md)
-
-### Updates
-
-Es gibt zwei Update-Kanäle:
-
-- **Stable** – Standard; verwendet das zuletzt bewusst veröffentlichte GitHub Release.
-- **Development** – folgt dem aktuellen Stand von `main`.
-
-Stable-Releases werden über ein Manifest mit SHA-256-Prüfsummen verifiziert. Die Config prüft außerdem Dateimarker und Versionen, bevor installierte Dateien ersetzt werden.
-
-### Entwickleroptionen
-
-Unter den Entwickleroptionen findest du:
-
-- **Diagnose** – datenschutzfreundlicher Statusbericht ohne Requester-Key, StopRefs, Haltestellennamen oder Koordinaten
-- **Backup & Wiederherstellung** – Export und Import der persönlichen Konfiguration
-- **Alle Einstellungen zurücksetzen** – setzt Einstellungen zurück, behält aber angepinnte/zuletzt verwendete Haltestellen und den TRIAS-Key
-- **Recovery · Installation reparieren** – stellt Runtime und Config direkt aus dem aktuellen `main` wieder her
-- **Deinstallieren · Alles löschen** – entfernt Konfiguration, Haltestellendaten, Cache, Update-Informationen, Requester-Key und verwaltete Scripts
-
-Die persönlichen Einstellungen liegen in **`abfahrt.config.json`**. Kleine Laufzeitdaten und der Requester-Key werden im iOS-Keychain gespeichert.
-
-## Standardwerte
-
-| Einstellung | Standard |
+| Kanal | Beschreibung |
 | --- | --- |
-| Abfahrten im Small Widget | 3 |
-| Abfahrten im Medium Widget | 5 |
-| Abfahrten im Large Widget | 10 |
-| Abfahrten im Extra-Large Widget | 14 |
-| Abfahrten im Vollbild | 8 |
-| Vollbild-Sortierung | Abfahrtszeit |
-| Automatische angepinnte Haltestelle | An |
-| Radius für automatische Auswahl | 200 m |
-| Standort-Fallback | Letzte Haltestelle |
-| Widget nach Schließen der Vollbildansicht aktualisieren | An |
-| Haltestellenfilter im Widget | An |
-| Haltestellenfilter im Vollbild | An |
-| Update-Kanal | Stable |
+| **Stable** (Standard) | Zuletzt veröffentlichtes GitHub Release; Dateien werden anhand eines SHA-256-Manifests geprüft. |
+| **Development** | Aktueller Entwicklungsstand von `main`; kann instabil sein. |
 
-TRIAS-Abfragen werden an die aktive Widget- oder Vollbildkonfiguration angepasst und auf **1–30 Ergebnisse** begrenzt.
+[Alle Releases ansehen](https://github.com/ganfer/abfahrt/releases).
 
-## Datenschutz und Akku
+## Datenschutz
 
-abfahrt ist so aufgebaut, dass Standortzugriffe bewusst im Vordergrund stattfinden:
+- Standortabfragen erfolgen bei der interaktiven Nutzung, nicht dauerhaft durch das Widget im Hintergrund.
+- Für die Umgebungssuche werden Standortdaten an die TRIAS-Schnittstelle übermittelt.
+- Der Requester-Key wird im iOS-Keychain gespeichert und nicht im Widget-Parameter hinterlegt.
+- Offline-Fahrplandaten für relevante Haltestellen werden lokal gespeichert.
 
-- Das Home-Screen-Widget verwendet die gespeicherte aktive Haltestelle.
-- GPS wird beim interaktiven Start und bei der Umgebungssuche angefragt, nicht dauerhaft im Hintergrund.
-- Der TRIAS-Requester-Key liegt im iOS-Keychain.
-- Diagnoseausgaben enthalten bewusst keine Key-Werte, StopRefs, Haltestellennamen oder Koordinaten.
-- Offline-Daten werden nur für relevante Haltestellen lokal gespeichert.
-
-## Fehlerbehebung
-
-Wenn der TRIAS-Key abgelehnt wird, prüfe zuerst den gespeicherten Key und ob dein Zugang von MobiData BW aktiv ist.
-
-Wenn kein Standort verfügbar ist, prüfe die Standortberechtigung von Scriptable unter iOS. Mit aktiviertem Fallback kann abfahrt trotzdem die letzte, die Home- oder eine angepinnte Haltestelle verwenden.
-
-Bei Update- oder Installationsproblemen starte zuerst:
-
-**abfahrt-config → Entwickleroptionen → Diagnose**
-
-Wenn Runtime oder Config beschädigt sind, steht zusätzlich **Recovery · Installation reparieren** zur Verfügung.
+Mehr dazu im [Benutzerhandbuch](docs/USAGE.md#datenschutz-und-akku) und in der [Architekturdokumentation](docs/ARCHITECTURE.md).
 
 ## Dokumentation
 
-- [TRIAS und Requester-Key](docs/TRIAS.md) – Zugang, verwendete TRIAS-Abfragen, Key-Speicherung und Fehlerbilder
-- [Module und Komponenten](docs/MODULES.md) – technische Übersicht über Runtime, Config, Installer, Hilfsskripte, Workflows und Tests
-- [Architektur](docs/ARCHITECTURE.md) – Zusammenspiel der Komponenten, Datenflüsse, Persistenz und Update-Modell
-- [Offline-GTFS](docs/GTFS.md) – Aufbau und Aktualisierung des Offline-Fahrplans
-- [Vorschau-Screenshots](docs/SCREENSHOTS.md) – automatische Erzeugung der Small-/Large-Widget- und Fullscreen-Vorschauen
+| Für Anwender | Für Entwickler |
+| --- | --- |
+| [Benutzerhandbuch](docs/USAGE.md) | [Architektur](docs/ARCHITECTURE.md) |
+| [TRIAS-Zugang beantragen](docs/TRIAS.md) | [Module und Komponenten](docs/MODULES.md) |
+| [Fahrtverlauf und fixierte Fahrten](docs/FAHRTVERLAUF.md) | [GTFS-Kompatibilität](docs/GTFS-COMPAT-2026.md) |
+| [Offline-Fahrplan](docs/GTFS.md) | [Screenshot-Renderer](docs/SCREENSHOTS.md) |
+
+[Gesamte Dokumentation](docs/README.md)
+
+## Support und Mitwirken
+
+Bei Problemen öffne zunächst **abfahrt-config → Entwickleroptionen → Diagnose**. Dort findest du einen datenschutzfreundlichen Statusbericht. Weitere Hinweise stehen in der [Fehlerbehebung](docs/USAGE.md#fehlerbehebung).
+
+Fehler, Ideen und Verbesserungen sind willkommen:
+
+- [Fehler melden](https://github.com/ganfer/abfahrt/issues/new) – mit Scriptable-/iOS-Version, abfahrt-Version, Schritten zur Reproduktion und ggf. Diagnose.
+- [Bestehende Issues](https://github.com/ganfer/abfahrt/issues) durchsuchen.
+- Änderungen als [Pull Request](https://github.com/ganfer/abfahrt/pulls) vorschlagen.
+
+Bitte veröffentliche keine TRIAS-Keys, privaten Haltestellen oder Standortdaten in Issues und Screenshots.
 
 ## Entwicklung
 
-Bei jedem Push auf `main` und bei jedem Pull Request läuft die CI mit **Node 22**.
+Das Projekt besteht aus zwei installierten JavaScript-Dateien und einem Bootstrap-Installer:
 
-Sie prüft:
+| Datei | Aufgabe |
+| --- | --- |
+| [`abfahrt.js`](abfahrt.js) | Widget, Standortsuche, Vollbild und Fahrtverlauf |
+| [`abfahrt-config.js`](abfahrt-config.js) | Einstellungen, Updates, Backup und Recovery |
+| [`abfahrt-install.js`](abfahrt-install.js) | Stable-Installation |
 
-- JavaScript-Syntax
-- Regressionstests
-- Versionskonsistenz
-- Repository-Verträge
-
-Die Tests decken unter anderem TRIAS-Request/Parsing, Gleiserkennung, Ergebnislimits, Standort- und Pin-Logik, Updater-Verhalten und nutzerfreundliche Fehlerzustände ab.
-
-Lokal können die Regressionstests so gestartet werden:
+Für lokale Regressionstests wird Node.js 22 verwendet:
 
 ```sh
+git clone https://github.com/ganfer/abfahrt.git
+cd abfahrt
 node --test test/*.test.js
 ```
 
-Eine separate CI erzeugt außerdem die drei deterministischen README-Vorschauen für Small Widget, Large Widget und die nach Gleis sortierte Vollbildansicht.
+GitHub Actions prüft Syntax, Versionierung und Regressionen. Vier reproduzierbare Produktvorschauen werden mit Demodaten erzeugt; echte iOS-Laufzeittests sind weiterhin erforderlich.
 
-## Versionierung
+Änderungen an Runtime oder Config erhöhen die gemeinsame Entwicklungsversion automatisch im PR. Ein Merge nach `main` veröffentlicht nicht automatisch ein Stable Release.
 
-`abfahrt.js` und `abfahrt-config.js` teilen sich dieselbe **`APP_VERSION`**. Der Bootstrap-Installer ist absichtlich versionslos.
+## Datenquellen
 
-- **Entwicklungsversion** = aktuelle `APP_VERSION` auf `main`
-- **Stabile Version** = zuletzt veröffentlichtes Stable Release auf GitHub
-
-Änderungen an Runtime oder Config erhöhen die Entwicklungsversion automatisch im Pull Request. Ein Merge nach `main` veröffentlicht nicht automatisch ein neues Stable Release.
-
-## Datenquelle und Hinweis
-
-Die Live-Daten stammen aus der TRIAS-Schnittstelle von **MobiData BW / NVBW**. Die Offline-Sollfahrplandaten basieren ebenfalls auf dem landesweiten Datenangebot von MobiData BW / NVBW.
+Live-Daten: [MobiData BW / NVBW – TRIAS](https://mobidata-bw.de/dataset/trias). Offline-Sollfahrpläne: [landesweites GTFS-Datenangebot](docs/GTFS.md). Datenverfügbarkeit und Aktualität hängen von den jeweiligen Datenquellen ab.
 
 abfahrt ist ein unabhängiges Open-Source-Projekt und kein offizielles Angebot von MobiData BW, NVBW, Scriptable oder einem Verkehrsverbund.
 
 ## Lizenz
 
-MIT.
+[MIT](LICENSE) – der Quellcode steht unter der MIT-Lizenz. Für die eingebundenen Verkehrs- und Fahrplandaten gelten die jeweiligen Nutzungsbedingungen der Datenanbieter.
