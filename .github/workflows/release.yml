@@ -134,18 +134,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         shell: bash
         run: |
-          node - <<'NODE'
-          const fs = require('node:fs');
-          const version = process.env.VERSION;
-          const path = 'README.md';
-          const source = fs.readFileSync(path, 'utf8');
-          const pattern = /^(\*\*Stabile Version: v)\d+\.\d+\.\d+(\*\*)$/m;
-          if (!pattern.test(source)) {
-            console.error('README-Zeile für die stabile Version wurde nicht gefunden.');
-            process.exit(1);
-          }
-          fs.writeFileSync(path, source.replace(pattern, `$1${version}$2`));
-          NODE
+          node scripts/update-stable-readme.js
 
       - name: Commit Stable metadata
         if: steps.existing.outputs.exists == 'false'

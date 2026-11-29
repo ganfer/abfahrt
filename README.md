@@ -4,7 +4,7 @@
 
 Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – direkt auf dem iPhone oder iPad mit [Scriptable](https://scriptable.app/). Öffne das Widget, finde Haltestellen in deiner Nähe und sieh sofort, wann die nächste Verbindung fährt.
 
-[![Stable Release](https://img.shields.io/github/v/release/ganfer/abfahrt?label=Stable)](https://github.com/ganfer/abfahrt/releases/latest)
+[![Stable Release](https://img.shields.io/badge/Stable-v2.2.0-brightgreen.svg)](https://github.com/ganfer/abfahrt/releases/latest)
 [![CI](https://github.com/ganfer/abfahrt/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ganfer/abfahrt/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Plattform-iOS%20%2F%20iPadOS-lightgrey)](https://apps.apple.com/app/scriptable/id1405459188)

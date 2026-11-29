@@ -290,3 +290,28 @@ test('main pushes can publish only planned pre-releases, Stable requires manual 
   assert.match(workflow, /group: release-main/);
   assert.match(workflow, /cancel-in-progress: false/);
 });
+
+
+test('Stable badge matches the published version in README, not the development version', () => {
+  const {stableBadge} = require('../scripts/update-stable-readme.js');
+  const readme = read('README.md');
+  const stable = readme.match(/^\*\*Stabile Version: (v\d+\.\d+\.\d+)\*\*$/m)?.[1];
+  assert.ok(stable);
+  assert.ok(readme.includes(stableBadge(stable)));
+});
+
+test('Stable README update changes the version and cache-independent badge together', () => {
+  const {stableBadge,updateStableReadme} = require('../scripts/update-stable-readme.js');
+  const source = stableBadge('v2.1.0') + '\n**Entwicklungsversion: v2.3.0**\n**Stabile Version: v2.1.0**\n';
+  const next = updateStableReadme(source,'2.2.0');
+  assert.ok(next.includes(stableBadge('v2.2.0')));
+  assert.ok(next.includes('**Stabile Version: v2.2.0**'));
+  assert.ok(next.includes('**Entwicklungsversion: v2.3.0**'));
+  assert.equal(updateStableReadme(next,'2.2.0'),next);
+  assert.throws(()=>updateStableReadme(source,'2.3.0-beta.1'),/stable tag/);
+  assert.throws(()=>updateStableReadme('missing','2.2.0'),/missing/);
+  const old = source.replace(stableBadge('v2.1.0'),'[![Stable Release](https://img.shields.io/github/v/release/ganfer/abfahrt?label=Stable)](https://github.com/ganfer/abfahrt/releases/latest)');
+  assert.equal(updateStableReadme(old,'2.2.0'),next);
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /Stabile Version im README aktualisieren\n\s+if: .*prerelease == 'false'[\s\S]*?node scripts\/update-stable-readme.js/);
+});
