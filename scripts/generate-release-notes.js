@@ -90,7 +90,7 @@ function generate({repo, tag, target, previous, gh}) {
 
 if (require.main === module) {
   const {GITHUB_REPOSITORY:repo,TAG:tag,TARGET:target} = process.env;
-  if (!repo || !/^v\d+\.\d+\.\d+$/.test(tag || '') || !/^[a-f0-9]{40}$/i.test(target || '')) {
+  if (!repo || !/^v\d+\.\d+\.\d+(?:-(?:beta|rc)\.[1-9]\d*)?$/.test(tag || '') || !/^[a-f0-9]{40}$/i.test(target || '')) {
     throw new Error('Invalid release context');
   }
   const gh = args => execFileSync('gh', args, {encoding:'utf8', maxBuffer:16*1024*1024});

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "skip-github-release": true,
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true,
+      "extra-files": [
+        "abfahrt.js",
+        "abfahrt-config.js",
+        "README.md"
+      ],
+      "changelog-sections": [
+        {
+          "type": "feat",
+          "section": "Neue Funktionen"
+        },
+        {
+          "type": "fix",
+          "section": "Fehlerbehebungen"
+        },
+        {
+          "type": "security",
+          "section": "Sicherheit"
+        },
+        {
+          "type": "perf",
+          "section": "Performance"
+        },
+        {
+          "type": "docs",
+          "section": "Dokumentation"
+        },
+        {
+          "type": "build",
+          "section": "Build und Abhängigkeiten"
+        },
+        {
+          "type": "refactor",
+          "section": "Wartung"
+        },
+        {
+          "type": "chore",
+          "section": "Wartung",
+          "hidden": true
+        }
+      ]
+    }
+  }
+}

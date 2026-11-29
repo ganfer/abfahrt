@@ -2,6 +2,12 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: 'Optional beta.N or rc.N (empty = Stable)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -42,15 +48,32 @@ jobs:
 
       - name: Read app version
         id: version
+        env:
+          SUFFIX: ${{ inputs.prerelease }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          VERSION=$(sed -n "s/^const APP_VERSION = ['\"]\([0-9][0-9.]*\)['\"];$/\1/p" abfahrt.js)
-          if [ -z "$VERSION" ]; then
-            echo "APP_VERSION could not be read from abfahrt.js"
-            exit 1
+          CORE="$(cat version.txt)"
+          [[ "$CORE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          LATEST="$(gh release view --json tagName --jq .tagName)"
+          [ "$(printf '%s\n' "${LATEST#v}" "$CORE" | sort -V | tail -1)" = "$CORE" ] || exit 1
+          if [ -n "$SUFFIX" ]; then
+            [[ "$SUFFIX" =~ ^(beta|rc)\.[1-9][0-9]*$ ]] || { echo "::error::Expected beta.N or rc.N"; exit 1; }
+            [ "v$CORE" != "$LATEST" ] || { echo "::error::Merge the next Release Please PR before creating a pre-release."; exit 1; }
+            VERSION="$CORE-$SUFFIX"
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            VERSION="$CORE"
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp pre-release version
+        if: steps.version.outputs.prerelease == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/stamp-prerelease.js
 
       - name: Check whether release already exists
         id: existing
@@ -93,7 +116,7 @@ jobs:
           NODE
 
       - name: Stabile Version im README aktualisieren
-        if: steps.existing.outputs.exists == 'false'
+        if: steps.existing.outputs.exists == 'false' && steps.version.outputs.prerelease == 'false'
         env:
           VERSION: ${{ steps.version.outputs.version }}
         shell: bash
@@ -117,13 +140,13 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         shell: bash
         run: |
-          if [ -z "$(git status --porcelain -- README.md release-manifest.json)" ]; then
+          if [ -z "$(git status --porcelain -- README.md release-manifest.json abfahrt.js abfahrt-config.js version.txt)" ]; then
             echo "Stable metadata is already v$VERSION."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add README.md release-manifest.json
-            git commit -m "docs: mark v$VERSION as Stable"
+            git add README.md release-manifest.json abfahrt.js abfahrt-config.js version.txt
+            git commit -m "chore: prepare release v$VERSION metadata"
           fi
 
       - name: Publish release metadata branch
@@ -180,13 +203,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
           TARGET: ${{ steps.target.outputs.sha }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         shell: bash
         run: |
           # A draft keeps partially uploaded assets away from Stable users.
+          FLAGS=()
+          if [ "$PRERELEASE" = true ]; then FLAGS+=(--prerelease --latest=false); fi
           gh release create "$TAG" \
             dist/abfahrt.js dist/abfahrt-config.js dist/abfahrt-install.js dist/release-manifest.json \
             dist/LICENSE "dist/abfahrt-$TAG.zip" dist/SHA256SUMS.txt \
-            --target "$TARGET" --title "$TAG" --notes-file release-notes.md --draft
+            --target "$TARGET" --title "$TAG" --notes-file release-notes.md --draft "${FLAGS[@]}"
           mkdir -p verified-release
           gh release download "$TAG" --pattern '*' --dir verified-release
           (
@@ -194,9 +220,14 @@ jobs:
             cmp SHA256SUMS.txt ../dist/SHA256SUMS.txt
             sha256sum -c SHA256SUMS.txt
           )
-          gh release edit "$TAG" --draft=false --latest
+          if [ "$PRERELEASE" = true ]; then
+            gh release edit "$TAG" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --draft=false --latest
+          fi
 
       - name: Open and merge Stable metadata pull request
+        if: steps.version.outputs.prerelease == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}

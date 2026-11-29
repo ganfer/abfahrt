@@ -31,7 +31,7 @@ test('all managed scripts use the same semantic version', () => {
   const versions = managed.map((file) => [file, version(read(file))]);
   for (const pair of versions) {
     assert.ok(pair[1], pair[0] + ' must define APP_VERSION');
-    assert.match(pair[1], /^\d+\.\d+\.\d+$/, pair[0] + ' must use x.y.z versioning');
+    assert.match(pair[1], /^\d+\.\d+\.\d+(?:-(?:beta|rc)\.[1-9]\d*)?$/, pair[0] + ' must use x.y.z versioning');
   }
   assert.equal(new Set(versions.map((pair) => pair[1])).size, 1);
 });
