@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { rewriteDocs, installationFromReadme, releaseInfo } from './prepare.mjs'
+import { deploymentFingerprint } from './deployment-fingerprint.mjs'
+import { readFileSync } from 'node:fs'
 test('documentation links stay within the website',()=>{
   assert.equal(rewriteDocs('[Install](../README.md#installation) [Docs](README.md) [Home](../README.md)'), '[Install](../installation.md) [Docs](index.md) [Home](../index.md)')
 })
@@ -18,4 +20,24 @@ test('installation illustrations are accessible lightbox buttons instead of imag
   const html = installationFromReadme(source)
   assert.match(html, /<button type="button" class="ab-image-button" data-lightbox><img src="\.\/docs\/assets\/install\/step\.svg" alt="Schritt 1" width="160"><\/button>/)
   assert.doesNotMatch(html, /<a href="docs\/assets\/install/)
+})
+
+test('website publication fingerprint changes only with website sources or displayed release versions',()=>{
+  const info = {stable:'v2.2.0',preview:'v2.2.1-beta.1'}
+  const previous = deploymentFingerprint('tree-a',info)
+  assert.match(previous,/^[a-f0-9]{64}$/)
+  assert.equal(deploymentFingerprint('tree-a',{...info,other:'ignored'}),previous)
+  assert.notEqual(deploymentFingerprint('tree-b',info),previous)
+  assert.notEqual(deploymentFingerprint('tree-a',{...info,preview:'v2.2.1-beta.2'}),previous)
+  assert.notEqual(deploymentFingerprint('tree-a',{stable:'v2.2.1',preview:null}),previous)
+})
+test('website has one automatic main deployment trigger and does not cancel running main deployments',()=>{
+  const workflow=readFileSync(new URL('../../.github/workflows/website.yml',import.meta.url),'utf8')
+  const triggers=workflow.split('\npermissions:')[0]
+  assert.doesNotMatch(triggers,/^\s{2}push:/m)
+  assert.match(triggers,/workflows: \[Release\]/)
+  assert.doesNotMatch(triggers,/workflows:.*Preview screenshots/)
+  assert.ok(workflow.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}".replace('\\$','$')))
+  assert.match(workflow,/deployment-state\.txt/)
+  assert.match(workflow,/needs\.build\.outputs\.publish == 'true'/)
 })

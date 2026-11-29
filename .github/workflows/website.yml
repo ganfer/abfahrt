@@ -8,16 +8,10 @@ on:
       - 'README.md'
       - 'CHANGELOG.md'
       - '.github/workflows/website.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'site/**'
-      - 'docs/**'
-      - 'README.md'
-      - 'CHANGELOG.md'
-      - '.github/workflows/website.yml'
+  # Release runs on every main push, and after manual Stable/RC publication.
+  # Screenshots only reach the published site when their PR is merged into main.
   workflow_run:
-    workflows: [Release, Preview screenshots]
+    workflows: [Release]
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -27,12 +21,14 @@ permissions:
 
 concurrency:
   group: website-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,10 +37,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: 22
-      - name: Install website dependencies
-        working-directory: site
-        run: |
-          if [ -f package-lock.json ]; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
       - name: Fetch release metadata
         if: github.event_name != 'pull_request'
         env:
@@ -54,7 +46,38 @@ jobs:
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/site-releases.json"
           echo "SITE_STABLE_FILE=$RUNNER_TEMP/site-stable.json" >> "$GITHUB_ENV"
           echo "SITE_RELEASES_FILE=$RUNNER_TEMP/site-releases.json" >> "$GITHUB_ENV"
+      - name: Plan website publication
+        id: plan
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          FINGERPRINT="$(node site/scripts/deployment-fingerprint.mjs)"
+          echo "fingerprint=$FINGERPRINT" >> "$GITHUB_OUTPUT"
+
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            # Compare with the last actually deployed site, not the last workflow attempt.
+            # An unavailable or stale Pages response can only cause an extra rebuild.
+            DEPLOYED="$(curl --fail --silent --show-error --max-time 15 \
+              "https://ganfer.github.io/abfahrt/deployment-state.txt?run=$GITHUB_RUN_ID" || true)"
+            if [ "$DEPLOYED" = "$FINGERPRINT" ]; then
+              echo "Website content and release metadata are unchanged."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install website dependencies
+        if: steps.plan.outputs.publish == 'true'
+        working-directory: site
+        run: |
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
       - name: Test and build
+        if: steps.plan.outputs.publish == 'true'
         working-directory: site
         run: |
           npm test
@@ -67,14 +90,20 @@ jobs:
           path: |
             site/.vitepress/dist
             site/package-lock.json
+      - name: Record website deployment state
+        if: github.event_name != 'pull_request' && steps.plan.outputs.publish == 'true'
+        env:
+          FINGERPRINT: ${{ steps.plan.outputs.fingerprint }}
+        run: |
+          printf '%s\n' "$FINGERPRINT" > site/.vitepress/dist/deployment-state.txt
       - name: Upload Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && steps.plan.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/.vitepress/dist
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
