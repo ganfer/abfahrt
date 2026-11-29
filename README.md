@@ -9,7 +9,7 @@ Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – dir
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Plattform-iOS%20%2F%20iPadOS-lightgrey)](https://apps.apple.com/app/scriptable/id1405459188)
 
-[Installation](#installation) · [Funktionen](#funktionen) · [Dokumentation](docs/README.md) · [Releases](https://github.com/ganfer/abfahrt/releases) · [Issues](https://github.com/ganfer/abfahrt/issues)
+[Website](https://ganfer.github.io/abfahrt/) · [Installation](#installation) · [Funktionen](#funktionen) · [Dokumentation](docs/README.md) · [Releases](https://github.com/ganfer/abfahrt/releases) · [Issues](https://github.com/ganfer/abfahrt/issues)
 
 **Entwicklungsversion: v2.2.1** <!-- x-release-please-version -->  
 **Stabile Version: v2.2.0**
@@ -163,7 +163,7 @@ Mehr dazu im [Benutzerhandbuch](docs/USAGE.md#datenschutz-und-akku) und in der [
 
 Bei Problemen öffne zunächst **abfahrt-config → Entwickleroptionen → Diagnose**. Dort findest du einen datenschutzfreundlichen Statusbericht. Weitere Hinweise stehen in der [Fehlerbehebung](docs/USAGE.md#fehlerbehebung).
 
-Fehler, Ideen und Verbesserungen sind willkommen:
+Fehler, Ideen und Verbesserungen sind willkommen. Hinweise für Beiträge stehen unter [Mitwirken](docs/CONTRIBUTING.md):
 
 - [Fehler melden](https://github.com/ganfer/abfahrt/issues/new) – mit Scriptable-/iOS-Version, abfahrt-Version, Schritten zur Reproduktion und ggf. Diagnose.
 - [Bestehende Issues](https://github.com/ganfer/abfahrt/issues) durchsuchen.
