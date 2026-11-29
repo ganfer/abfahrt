@@ -12,3 +12,10 @@ test('stable version is independent from preview and draft versions',()=>{
   const result=releaseInfo(readme,[{tag_name:'v2.3.0-beta.2',prerelease:true},{tag_name:'v2.3.0-beta.10',prerelease:true},{tag_name:'v9.0.0-beta.1',prerelease:true,draft:true},{tag_name:'v2.2.0-rc.9',prerelease:true}])
   assert.deepEqual(result,{stable:'v2.2.0',preview:'v2.3.0-beta.10'})
 })
+
+test('installation illustrations are accessible lightbox buttons instead of image file links',()=>{
+  const source = '# abfahrt\n\n## Installation\n\n<a href="docs/assets/install/step.svg"><img src="docs/assets/install/step.svg" alt="Schritt 1" width="160"></a>\n\n## Nutzung\n'
+  const html = installationFromReadme(source)
+  assert.match(html, /<button type="button" class="ab-image-button" data-lightbox><img src="\.\/docs\/assets\/install\/step\.svg" alt="Schritt 1" width="160"><\/button>/)
+  assert.doesNotMatch(html, /<a href="docs\/assets\/install/)
+})

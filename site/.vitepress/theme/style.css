@@ -41,3 +41,32 @@
 .abfahrt-home a:focus-visible { outline:2px solid var(--vp-c-brand-1); outline-offset:4px; }
 @media(max-width:850px){ .abfahrt-home{padding:36px 24px 48px} .ab-hero{grid-template-columns:1fr;gap:32px;padding-bottom:40px} .ab-product{max-width:520px} .ab-section-heading{display:block} .ab-section-heading p{margin-top:12px} .ab-gallery-grid{gap:16px} .ab-gallery-grid a{min-height:190px} .ab-gallery-grid img{max-height:220px} }
 @media(max-width:560px){ .ab-feature-grid,.ab-gallery-grid,.ab-start{grid-template-columns:1fr;gap:24px} .ab-gallery-grid a{min-height:160px} .ab-gallery-grid img{max-height:360px} .ab-intro{font-size:17px} .ab-features,.ab-gallery,.ab-start{padding-top:32px;padding-bottom:32px} }
+
+/* Image previews: native modal dialog, no external lightbox dependency. */
+[data-lightbox], .ab-zoomable { cursor: zoom-in; }
+.ab-product > a[data-lightbox] { display: block; }
+.ab-image-button { display: inline-block; padding: 0; border: 0; background: none; max-width: 100%; line-height: 0; }
+[data-lightbox]:focus-visible, .ab-zoomable:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 4px; }
+.ab-lightbox {
+  position: fixed; inset: 0; margin: 0; padding: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; border: 0; background: transparent; color: #f4f4f4;
+  overflow: auto; overscroll-behavior: contain;
+}
+.ab-lightbox[open] { display: grid; place-items: center; }
+.ab-lightbox::backdrop { background: rgba(12,16,19,.93); }
+.ab-lightbox-content {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 60px 16px 20px; max-width: 100%; box-sizing: border-box;
+}
+.ab-lightbox-content > img {
+  display: block; width: auto; height: auto; max-width: min(92vw, 1200px);
+  max-height: 78vh; max-height: calc(100dvh - 125px); object-fit: contain;
+}
+.ab-lightbox-content > p { max-width: min(92vw, 800px); font-size: 13px; text-align: center; color: #d1d5d8; margin: 0; }
+.ab-lightbox-close {
+  position: fixed; z-index: 1; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+  display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff38;
+  background: #222a30; color: #fff; border-radius: 6px; cursor: pointer;
+}
+.ab-lightbox-close:hover { background: #39434a; }
+.ab-lightbox-close:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

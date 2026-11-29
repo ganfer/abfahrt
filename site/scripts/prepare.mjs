@@ -23,8 +23,7 @@ export function installationFromReadme(text) {
   return text.slice(start, end).trim()
     .replace(/^## Installation/, '# Installation')
     .replace(/^### /gm, '## ')
-    .replace(/<a href="docs\/assets\/install\/[^"]+">/g, '')
-    .replace(/(<img src="docs\/assets\/install\/[^"]+"[^>]*>)<\/a>/g, '$1')
+    .replace(/<a href="docs\/assets\/install\/[^"]+">(<img src="docs\/assets\/install\/[^"]+"[^>]*>)<\/a>/g, '<button type="button" class="ab-image-button" data-lightbox>$1</button>')
     .replace(/src="docs\/assets\/install\//g, 'src="./docs/assets/install/')
 }
 
