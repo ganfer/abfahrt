@@ -120,7 +120,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
           TARGET: ${{ steps.target.outputs.sha }}
-        run: gh release create "$TAG" --target "$TARGET" --title "$TAG" --generate-notes
+        shell: bash
+        run: |
+          # Attach the exact files from the release metadata commit.
+          # Stable updater continues using the tagged source and its manifest.
+          gh release create "$TAG" \
+            abfahrt.js abfahrt-config.js abfahrt-install.js release-manifest.json \
+            --target "$TARGET" --title "$TAG" --generate-notes
 
       - name: Open and merge Stable metadata pull request
         env:

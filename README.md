@@ -123,6 +123,19 @@ Alle Optionen, Standardwerte und Einstellungen stehen im [Benutzerhandbuch](docs
 
 [Alle Releases ansehen](https://github.com/ganfer/abfahrt/releases).
 
+### Manueller Download
+
+Ab v2.1.0 enthalten die [GitHub Releases](https://github.com/ganfer/abfahrt/releases) zusätzlich direkt herunterladbare Dateien unter **Assets**:
+
+| Datei | Inhalt |
+| --- | --- |
+| `abfahrt.js` | Widget und Vollbildansicht |
+| `abfahrt-config.js` | Konfiguration und Update-Verwaltung |
+| `abfahrt-install.js` | Bootstrap-Installer |
+| `release-manifest.json` | Version und SHA-256-Prüfsummen der beiden verwalteten Skripte |
+
+Für die reguläre Installation bleibt der Einzeiler unter [Schnellinstallation](#schnellinstallation) der empfohlene Weg.
+
 ## Datenschutz
 
 - Standortabfragen erfolgen bei der interaktiven Nutzung, nicht dauerhaft durch das Widget im Hintergrund.

@@ -203,3 +203,13 @@ test('README and screenshot workflow keep the preview gallery contract', () => {
   assert.match(renderer, /departure: '12:45'/);
   assert.doesNotMatch(renderer, /departure: '12:45 ·'/);
 });
+
+
+test('Stable releases publish standalone Scriptable source assets and the manifest', () => {
+  const workflow = read('.github/workflows/release.yml');
+  const createStep = workflow.split('- name: Create tag and GitHub Release')[1]
+    .split('- name: Open and merge Stable metadata pull request')[0];
+  assert.match(createStep, /gh release create "\$TAG"/);
+  assert.match(createStep, /abfahrt\.js abfahrt-config\.js abfahrt-install\.js release-manifest\.json/);
+  assert.match(createStep, /--target "\$TARGET"/);
+});
