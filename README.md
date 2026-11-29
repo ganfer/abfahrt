@@ -136,15 +136,15 @@ await eval(await new Request("https://raw.githubusercontent.com/ganfer/abfahrt/m
 ```
 
 <p align="center">
-  <img src="docs/assets/install/scriptable-02-paste.svg" alt="Installationsschritt: die vollständige Codezeile in den Editor einfügen" width="280">
+  <img src="docs/assets/install/scriptable-02-paste.svg" alt="Scriptable 1.8: Installationscode in den Editor einfügen" width="280">
 </p>
 
 ### 5. Installation starten
 
-Starte das Skript im Editor über die Ausführen-Funktion (**▶︎ / Run**). Der kleine Bootstrap-Installer ermittelt automatisch das aktuelle **Stable Release** und installiert die benötigten Dateien.
+Tippe im neuen Scriptable-Editor unten rechts auf **▶︎ (Run)**, um das Skript auszuführen. Der kleine Bootstrap-Installer ermittelt automatisch das aktuelle **Stable Release** und installiert die benötigten Dateien.
 
 <p align="center">
-  <img src="docs/assets/install/scriptable-03-run.svg" alt="Installationsschritt: das Skript über die Ausführen-Funktion starten" width="280">
+  <img src="docs/assets/install/scriptable-03-run.svg" alt="Scriptable 1.8: Run-Taste unten rechts im Editor" width="280">
 </p>
 
 ### 6. abfahrt einmal starten
@@ -168,7 +168,7 @@ Füge auf dem Home Screen ein Scriptable-Widget hinzu und wähle als Script **`a
 
 Du kannst Small-, Medium-, Large- oder Extra-Large-Widgets verwenden. Jede Größe besitzt eine eigene Layout-Konfiguration.
 
-> Die Übersichtsillustrationen orientieren sich an Scriptable 1.8 unter iOS 27. Die Editor-Schritte sind bewusst schematisch dargestellt und zeigen keine exakten Bedienelementpositionen. Je nach Version und Gerätegröße kann die Oberfläche abweichen.
+> Alle vier Installationsgrafiken orientieren sich an echten Aufnahmen von Scriptable 1.8 unter iOS 27 im Dunkelmodus. Gelbe Markierungen dienen als Bedienhilfe. Die Illustrationen sind nachgezeichnet; je nach Version und Gerätegröße kann die Oberfläche abweichen.
 
 ## So funktioniert die Nutzung
 
