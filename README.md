@@ -1,6 +1,6 @@
 # abfahrt
 
-**Entwicklungsversion: v2.0.19**  
+**Entwicklungsversion: v2.0.20**  
 **Stabile Version: v2.0.18**
 
 **abfahrt** ist ein schnelles Scriptable-Widget für iPhone und iPad, das dir die nächsten Abfahrten des öffentlichen Nahverkehrs in Baden-Württemberg zeigt – mit Echtzeitdaten, Verspätungen, Ausfällen, GPS-Haltestellensuche, angepinnten Haltestellen und einem Offline-Fahrplan als Fallback.
@@ -178,7 +178,8 @@ Beim Antippen des Widgets öffnet sich abfahrt in Scriptable:
 
 ```text
 Home-Screen-Widget
-  → GPS-Standort
+  → letzte Haltestelle direkt öffnen oder GPS-Suche wählen
+  → GPS-Standort (nur bei GPS-Suche)
   → Suche nach Haltestellen in der Nähe
   → automatische Auswahl einer passenden angepinnten Haltestelle oder Auswahlmenü
   → gewählte Haltestelle wird gespeichert
@@ -206,7 +207,7 @@ Für jede Widget-Größe kannst du unter anderem einstellen:
 - Badge-Höhe
 - Spaltenüberschriften
 
-Unter **Allgemein** liegen größenübergreifende Einstellungen, zum Beispiel die direkte Aktualisierung nach einem Standortwechsel und die Anwendung haltestellenspezifischer Filter.
+Unter **Allgemein** liegen größenübergreifende Einstellungen, zum Beispiel die Widget-Aktualisierung nach dem Schließen der Vollbildansicht und die Anwendung haltestellenspezifischer Filter.
 
 ### Vollbild
 
@@ -290,7 +291,7 @@ Die persönlichen Einstellungen liegen in **`abfahrt.config.json`**. Kleine Lauf
 | Automatische angepinnte Haltestelle | An |
 | Radius für automatische Auswahl | 200 m |
 | Standort-Fallback | Letzte Haltestelle |
-| Widget nach Standortwechsel direkt aktualisieren | An |
+| Widget nach Schließen der Vollbildansicht aktualisieren | An |
 | Haltestellenfilter im Widget | An |
 | Haltestellenfilter im Vollbild | An |
 | Update-Kanal | Stable |
@@ -302,7 +303,7 @@ TRIAS-Abfragen werden an die aktive Widget- oder Vollbildkonfiguration angepasst
 abfahrt ist so aufgebaut, dass Standortzugriffe bewusst im Vordergrund stattfinden:
 
 - Das Home-Screen-Widget verwendet die gespeicherte aktive Haltestelle.
-- GPS wird beim interaktiven Start von abfahrt angefragt, nicht dauerhaft im Hintergrund.
+- GPS wird bei der Umgebungssuche angefragt, nicht dauerhaft im Hintergrund.
 - Der TRIAS-Requester-Key liegt im iOS-Keychain.
 - Diagnoseausgaben enthalten bewusst keine Key-Werte, StopRefs, Haltestellennamen oder Koordinaten.
 - Offline-Daten werden nur für relevante Haltestellen lokal gespeichert.

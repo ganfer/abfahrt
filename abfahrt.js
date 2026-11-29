@@ -14,7 +14,7 @@
 //     The selected stop is saved in Keychain and used by the widget afterwards.
 //
 
-const APP_VERSION = '2.0.19';
+const APP_VERSION = '2.0.20';
 const TRIAS_ENDPOINT = 'https://efa-bw.de/trias';
 const DEFAULT_STOPS = [
   'de:08311:30100:0:1',
@@ -1407,12 +1407,12 @@ async function choosePinnedStop(key, options = {}) {
   return true;
 }
 
+let widgetRefreshPending = false;
+
 function requestWidgetRefresh() {
   if (!WIDGET_CONFIG.widget.common.refreshAfterLocationChange) return;
-  // Start a second, explicitly non-interactive run of this script. The
-  // "refresh" parameter exits through the widget-only path before GPS or
-  // fullscreen logic can run.
-  Safari.open('scriptable:///run/' + encodeURIComponent(Script.name()) + '?parameter=refresh');
+  // Do not re-enter Scriptable while the foreground view is being opened.
+  widgetRefreshPending = true;
 }
 
 function rememberStop(stop) {
@@ -1458,12 +1458,58 @@ async function fallbackToLastStop(key, reason) {
   return true;
 }
 
+// Native Scriptable timers bound the wait even if a native promise never settles.
+async function withStartupTimeout(operation, ms, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(operation),
+      new Promise((_, reject) => {
+        timer = Timer.schedule(ms, false, () => reject(new Error(label + ': Zeitlimit erreicht')));
+      }),
+    ]);
+  } finally {
+    if (timer) timer.invalidate();
+  }
+}
+
+async function openForegroundStops(key) {
+  const hasLast = Keychain.contains(LAST_STOP_REF_KEY) && Boolean(Keychain.get(LAST_STOP_REF_KEY).trim());
+  const pins = pinnedStops();
+  if (!hasLast && !pins.length) {
+    await nearbyFlow(key);
+    return;
+  }
+  const menu = new Alert();
+  menu.title = 'abfahrt · Haltestelle';
+  menu.message = 'Öffne die letzte Haltestelle direkt oder suche nach Haltestellen in deiner Nähe.';
+  const actions = [];
+  if (hasLast) {
+    const name = Keychain.contains(LAST_STOP_NAME_KEY) ? Keychain.get(LAST_STOP_NAME_KEY) : 'Letzte Haltestelle';
+    menu.addAction('Letzte Haltestelle: ' + name);
+    actions.push(() => presentDeparturesTable(key));
+  }
+  menu.addAction('Haltestellen in der Nähe');
+  actions.push(() => nearbyFlow(key));
+  if (pins.length) {
+    menu.addAction('📌 Angepinnte Haltestellen');
+    actions.push(() => choosePinnedStop(key));
+  }
+  menu.addCancelAction('Abbrechen');
+  const choice = await menu.present();
+  if (actions[choice]) await actions[choice]();
+  else Script.complete();
+}
+
 async function nearbyFlow(key) {
   let loc;
   try {
     Location.setAccuracyToHundredMeters();
-    loc = await Location.current();
+    console.log('abfahrt: GPS gestartet');
+    loc = await withStartupTimeout(() => Location.current(), 8000, 'GPS');
+    console.log('abfahrt: GPS abgeschlossen');
   } catch (_) {
+    console.warn('abfahrt: GPS fehlgeschlagen oder Zeitlimit erreicht');
     if (await choosePinnedStop(key, {
       title: 'Standort nicht verfügbar',
       message: 'GPS ist nicht verfügbar. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1479,10 +1525,13 @@ async function nearbyFlow(key) {
 
   let stops;
   try {
-    const xml = await triasPost(buildNearbyRequest(loc.latitude, loc.longitude, key));
+    console.log('abfahrt: TRIAS-Haltestellensuche gestartet');
+    const xml = await withStartupTimeout(() => triasPost(buildNearbyRequest(loc.latitude, loc.longitude, key)), REQUEST_TIMEOUT_MS + 1000, 'TRIAS-Haltestellensuche');
     const doc = parseXmlTree(xml);
     stops = nearbyStopsFromDoc(doc);
+    console.log('abfahrt: TRIAS-Haltestellensuche abgeschlossen (' + stops.length + ' Treffer)');
   } catch (_) {
+    console.warn('abfahrt: TRIAS-Haltestellensuche fehlgeschlagen oder Zeitlimit erreicht');
     if (await choosePinnedStop(key, {
       title: 'Haltestellensuche nicht verfügbar',
       message: 'Die Haltestellen in deiner Nähe konnten gerade nicht geladen werden. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -2259,6 +2308,7 @@ async function presentDeparturesTable(key, context = null) {
 </body>
 </html>`;
 
+    console.log('abfahrt: Vollbild wird geöffnet');
     const web = new WebView();
     const commandQueue = [];
     let notifyCommand = null;
@@ -2385,6 +2435,13 @@ async function presentDeparturesTable(key, context = null) {
       }
     }
     await presented;
+    // Refresh only after the user has closed the foreground WebView.
+    if (widgetRefreshPending) {
+      widgetRefreshPending = false;
+      try {
+        Safari.open('scriptable:///run?scriptName=' + encodeURIComponent(Script.name()) + '&parameter=refresh');
+      } catch (_) { console.warn('abfahrt: Widget-Neustart nicht verfügbar'); }
+    }
   } catch (e) {
     const alert = new Alert();
     alert.title = 'Abfahrten nicht verfügbar';
@@ -2435,8 +2492,9 @@ async function setupMode() {
 
 async function main() {
   WIDGET_CONFIG = await loadWidgetConfig();
-  await autoSyncOfflineData();
   const present = !config.runsInWidget;
+  // Never block the interactive launch on an optional cache refresh.
+  if (!present) await autoSyncOfflineData();
   const parameter = rawParameter();
   const wantsSetup = parameter.toLowerCase() === 'setup';
   const wantsRefresh = parameter.toLowerCase() === 'refresh';
@@ -2508,13 +2566,13 @@ async function main() {
       if (choice === 0) {
         await presentDeparturesTable(key, { resumeFixed: true });
       } else if (choice === 1) {
-        await nearbyFlow(key);
+        await openForegroundStops(key);
       } else {
         Script.complete();
       }
       return;
     }
-    await nearbyFlow(key);
+    await openForegroundStops(key);
     return;
   }
 

@@ -2,7 +2,7 @@
 //
 // Interactive configuration assistant for abfahrt.
 
-const APP_VERSION = '2.0.19';
+const APP_VERSION = '2.0.20';
 const CONFIG_FILE_NAME = 'abfahrt.config.json';
 const SAVED_STOPS_KEY = 'ABFAHRT_SAVED_STOPS'; // contains pinned stops
 const RECENT_STOPS_KEY = 'ABFAHRT_RECENT_STOPS';
@@ -592,7 +592,7 @@ async function configureWidgetGeneral(cfg) {
     const a = new Alert();
     a.title = 'Widget · Allgemein';
     a.message = 'Einstellungen, die für alle Widget-Größen gelten.';
-    a.addAction(`Nach Standortwechsel aktualisieren: ${cfg.widget.common.refreshAfterLocationChange ? 'AN' : 'AUS'}`);
+    a.addAction(`Nach Schließen der Ansicht aktualisieren: ${cfg.widget.common.refreshAfterLocationChange ? 'AN' : 'AUS'}`);
     a.addAction(`Haltestellenfilter anwenden: ${cfg.filters.widget !== false ? 'AN' : 'AUS'}`);
     a.addCancelAction('Zurück');
     const choice = await a.present();
