@@ -166,6 +166,14 @@ jobs:
             unzip -t "abfahrt-v$VERSION.zip"
           )
 
+      - name: Generate categorized release notes
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          TARGET: ${{ steps.target.outputs.sha }}
+        run: node scripts/generate-release-notes.js
+
       - name: Create tag and GitHub Release
         if: steps.existing.outputs.exists == 'false'
         env:
@@ -178,7 +186,7 @@ jobs:
           gh release create "$TAG" \
             dist/abfahrt.js dist/abfahrt-config.js dist/abfahrt-install.js dist/release-manifest.json \
             dist/LICENSE "dist/abfahrt-$TAG.zip" dist/SHA256SUMS.txt \
-            --target "$TARGET" --title "$TAG" --generate-notes --draft
+            --target "$TARGET" --title "$TAG" --notes-file release-notes.md --draft
           mkdir -p verified-release
           gh release download "$TAG" --pattern '*' --dir verified-release
           (

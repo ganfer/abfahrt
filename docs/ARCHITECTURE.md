@@ -259,3 +259,7 @@ Stable-Releases werden bewusst über den manuellen Release-Workflow erzeugt. Die
 8. öffnet einen Pull Request, der die generierten Stable-Metadaten nach `main` zurückführt.
 
 Der Workflow ist nur auf `main` zulässig. Ein vorhandener Release-Branch mit abweichendem Inhalt wird nicht überschrieben. Ein unvollständiger Entwurf blockiert die Veröffentlichung; nach Prüfung muss der Entwurf vor einem erneuten Lauf entfernt werden. Veröffentlichte Releases werden nicht ersetzt. Aktiviere zusätzlich unter GitHub Settings → General → Releases die Option **Enable release immutability**, damit GitHub Tags und Assets nach Veröffentlichung schützt. Der Installer vertraut weiterhin GitHub als Herkunft; SHA-256 allein ist keine unabhängige Signatur.
+
+### Strukturierte Release Notes
+
+Die native GitHub-Konfiguration [`.github/release.yml`](../.github/release.yml) gruppiert die Änderungen in inkompatible Änderungen, Sicherheit, Funktionen, Fehlerbehebungen, Performance, Dokumentation, Abhängigkeiten und Wartung. Nicht zugeordnete PRs bleiben sichtbar. `scripts/generate-release-notes.js` ermittelt zuerst die von GitHub für den Release-Zeitraum ausgewählten PRs, ergänzt fehlende `release:*`-Labels anhand konventioneller PR-Titel (`feat:`, `fix:`, `docs:`, `security:` usw.) und generiert anschließend die endgültigen Notes erneut. Explizite Release-Labels haben Vorrang. Generierte Stable-Metadaten und reine Vorschau-Updates werden ausgeblendet. Bestehende Releases werden nicht verändert; die Notes werden vor dem Draft erzeugt.

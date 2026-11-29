@@ -121,7 +121,7 @@ Alle Optionen, Standardwerte und Einstellungen stehen im [Benutzerhandbuch](docs
 | **Stable** (Standard) | Zuletzt veröffentlichtes GitHub Release; Dateien werden anhand eines SHA-256-Manifests geprüft. |
 | **Development** | Aktueller Entwicklungsstand von `main`; kann instabil sein. |
 
-[Alle Releases ansehen](https://github.com/ganfer/abfahrt/releases).
+[Alle Releases und kategorisierten Release Notes ansehen](https://github.com/ganfer/abfahrt/releases).
 
 ### Manueller Download
 

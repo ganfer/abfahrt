@@ -219,7 +219,7 @@ test('Stable publication is main-only, tested, staged and checksum verified befo
   const workflow = read('.github/workflows/release.yml');
   assert.ok(workflow.includes('refs/heads/main'));
   const validate = workflow.indexOf('node --test test/*.test.js');
-  const draft = workflow.indexOf('--generate-notes --draft');
+  const draft = workflow.indexOf('--notes-file release-notes.md --draft');
   const verified = workflow.indexOf('sha256sum -c SHA256SUMS.txt', draft);
   const publish = workflow.indexOf('--draft=false --latest');
   assert.ok(validate >= 0 && validate < draft && draft < verified && verified < publish);
@@ -234,4 +234,13 @@ test('all workflow actions are pinned to exact commits', () => {
       if (/uses:\s+[^.\s][^\s]*@/.test(line)) assert.match(line, /@[a-f0-9]{40}(?:\s|$)/, name + ': ' + line);
     }
   }
+});
+
+
+test('release workflow generates native categorized release notes before staging', () => {
+  const workflow = read('.github/workflows/release.yml');
+  assert.match(workflow, /node scripts\/generate-release-notes\.js/);
+  assert.ok(workflow.indexOf('node scripts/generate-release-notes.js') < workflow.indexOf('--notes-file release-notes.md --draft'));
+  assert.match(read('.github/release.yml'), /release:skip/);
+  assert.match(read('.github/release.yml'), /"\*"/);
 });
