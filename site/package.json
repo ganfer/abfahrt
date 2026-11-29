@@ -1,0 +1,15 @@
+{
+  "name": "abfahrt-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "node scripts/prepare.mjs",
+    "dev": "npm run prepare && vitepress dev",
+    "build": "npm run prepare && vitepress build",
+    "preview": "vitepress preview",
+    "test": "node --test scripts/prepare.test.mjs"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

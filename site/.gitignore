@@ -1,0 +1,8 @@
+node_modules/
+.vitepress/cache/
+.vitepress/dist/
+src/docs/
+src/installation.md
+src/downloads.md
+src/changelog.md
+src/release-data.json
