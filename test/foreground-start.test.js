@@ -17,18 +17,18 @@ function boot(overrides = {}) {
     loadWidgetConfig = async () => mergeWidgetConfig(null);
     autoSyncOfflineData = async () => calls.push('sync');
     fixedTrip = () => null;
-    presentDeparturesTable = async () => calls.push('board');
+    presentDeparturesTable = async (key, context) => calls.push(context?.fallbackReason ? 'fallback-board' : 'board');
     nearbyFlow = async () => calls.push('nearby');
     defaultWidget = async () => calls.push('widget');
-    return { main, withStartupTimeout };
+    return { main, withStartupTimeout, openStartupFallback };
   `);
   const api = new Function('deps','calls','const {config,args,Keychain,Script,Alert,Timer}=deps;\n'+instrumented)(deps,calls);
   return { ...api, calls };
 }
-test('foreground opens stored stop without GPS or GTFS sync', async () => {
+test('foreground still starts nearby search with a saved stop, without GTFS sync', async () => {
   const app = boot();
   await app.main();
-  assert.deepEqual(app.calls, ['board']);
+  assert.deepEqual(app.calls, ['nearby']);
 });
 test('first launch without a last stop still uses nearby search', async () => {
   const app = boot({Keychain:{contains:k=>k==='ABFAHRT_TRIAS_REQUESTOR_REF',get:()=> 'test'}});
@@ -44,4 +44,15 @@ test('native operation deadline rejects stalled promise and accepts successful p
   const app = boot();
   assert.equal(await app.withStartupTimeout(async () => 42, 50, 'test'), 42);
   await assert.rejects(app.withStartupTimeout(() => new Promise(() => {}), 5, 'GPS'), /GPS: Zeitlimit erreicht/);
+});
+
+test('automatic launch fallback opens the last stop directly without an alert', async () => {
+  const app = boot();
+  assert.equal(await app.openStartupFallback('test', 'GPS timeout'), true);
+  assert.deepEqual(app.calls, ['fallback-board']);
+});
+test('automatic launch fallback does not invent a last stop on first launch', async () => {
+  const app = boot({Keychain:{contains:k=>k==='ABFAHRT_TRIAS_REQUESTOR_REF',get:()=> 'test'}});
+  assert.equal(await app.openStartupFallback('test', 'GPS timeout'), false);
+  assert.deepEqual(app.calls, []);
 });

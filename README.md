@@ -178,8 +178,8 @@ Beim Antippen des Widgets öffnet sich abfahrt in Scriptable:
 
 ```text
 Home-Screen-Widget
-  → letzte Haltestelle direkt anzeigen (sofern vorhanden)
-  → optional: Haltestelle wechseln → GPS-Standort
+  → GPS-Standort (mit Zeitlimit)
+  → bei Fehler direkt zur konfigurierten Ersatzhaltestelle, sofern verfügbar
   → Suche nach Haltestellen in der Nähe
   → automatische Auswahl einer passenden angepinnten Haltestelle oder Auswahlmenü
   → gewählte Haltestelle wird gespeichert
@@ -303,7 +303,7 @@ TRIAS-Abfragen werden an die aktive Widget- oder Vollbildkonfiguration angepasst
 abfahrt ist so aufgebaut, dass Standortzugriffe bewusst im Vordergrund stattfinden:
 
 - Das Home-Screen-Widget verwendet die gespeicherte aktive Haltestelle.
-- GPS wird bei der Umgebungssuche angefragt, nicht dauerhaft im Hintergrund.
+- GPS wird beim interaktiven Start und bei der Umgebungssuche angefragt, nicht dauerhaft im Hintergrund.
 - Der TRIAS-Requester-Key liegt im iOS-Keychain.
 - Diagnoseausgaben enthalten bewusst keine Key-Werte, StopRefs, Haltestellennamen oder Koordinaten.
 - Offline-Daten werden nur für relevante Haltestellen lokal gespeichert.

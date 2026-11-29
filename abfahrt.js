@@ -10,7 +10,7 @@
 //
 // Usage:
 //   - Home Screen widget: shows departures for the last selected stop.
-//   - Run the script manually: last stop directly; change stop in the full-screen view.
+//   - Run the script manually: nearby stops, automatic pinned-stop selection, fallback on failure.
 //     The selected stop is saved in Keychain and used by the widget afterwards.
 //
 
@@ -1474,9 +1474,27 @@ async function withStartupTimeout(operation, ms, label) {
 }
 
 async function openForegroundStops(key) {
+  await nearbyFlow(key, { startup: true });
+}
+
+// On automatic launch, avoid an extra acknowledgement or picker when an
+// explicitly configured fallback is available.
+async function openStartupFallback(key, reason) {
+  const mode = WIDGET_CONFIG.location.fallbackMode || 'last';
+  if (mode === 'none') return false;
+  if (mode === 'home') {
+    const home = homeStop();
+    if (home) {
+      rememberStop({ stopRef: home.stopRef, name: home.displayName || home.name });
+      requestWidgetRefresh();
+      await presentDeparturesTable(key, { fallbackReason: reason });
+      return true;
+    }
+  }
   const hasLast = Keychain.contains(LAST_STOP_REF_KEY) && Boolean(Keychain.get(LAST_STOP_REF_KEY).trim());
-  if (hasLast) await presentDeparturesTable(key);
-  else await nearbyFlow(key);
+  if (!hasLast) return false;
+  await presentDeparturesTable(key, { fallbackReason: reason });
+  return true;
 }
 
 async function locateNearbyStops(key) {
@@ -1501,7 +1519,7 @@ function renderStopPicker(stops, message = '') {
     (!stops.length ? '<p class="trip-note">Keine Haltestellen gespeichert. Starte die Umgebungssuche.</p>' : '');
 }
 
-async function nearbyFlow(key) {
+async function nearbyFlow(key, options = {}) {
   let loc;
   try {
     Location.setAccuracyToHundredMeters();
@@ -1510,6 +1528,7 @@ async function nearbyFlow(key) {
     console.log('abfahrt: GPS abgeschlossen');
   } catch (_) {
     console.warn('abfahrt: GPS fehlgeschlagen oder Zeitlimit erreicht');
+    if (options.startup && await openStartupFallback(key, 'Standort nicht verfügbar')) return;
     if (await choosePinnedStop(key, {
       title: 'Standort nicht verfügbar',
       message: 'GPS ist nicht verfügbar. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1532,6 +1551,7 @@ async function nearbyFlow(key) {
     console.log('abfahrt: TRIAS-Haltestellensuche abgeschlossen (' + stops.length + ' Treffer)');
   } catch (_) {
     console.warn('abfahrt: TRIAS-Haltestellensuche fehlgeschlagen oder Zeitlimit erreicht');
+    if (options.startup && await openStartupFallback(key, 'Umgebungssuche nicht verfügbar')) return;
     if (await choosePinnedStop(key, {
       title: 'Haltestellensuche nicht verfügbar',
       message: 'Die Haltestellen in deiner Nähe konnten gerade nicht geladen werden. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1546,6 +1566,7 @@ async function nearbyFlow(key) {
   }
 
   if (!stops.length) {
+    if (options.startup && await openStartupFallback(key, 'Keine Haltestellen in der Nähe gefunden')) return;
     if (await choosePinnedStop(key, {
       title: 'Keine Haltestellen in der Nähe',
       message: 'In deiner Nähe wurden keine Haltestellen gefunden. Wähle stattdessen eine angepinnte Haltestelle.',
@@ -1559,6 +1580,7 @@ async function nearbyFlow(key) {
     return;
   }
 
+  stops.sort((a, b) => (stopDistanceMeters(a, loc) ?? Infinity) - (stopDistanceMeters(b, loc) ?? Infinity));
   const pinned = savedStops().filter((s) => s.pinned === true);
   const recent = recentStops();
 
@@ -1791,7 +1813,7 @@ async function buildDeparturesPage(key, context = null) {
     const pinTitle = activePin ? 'Angepinnte Haltestelle' : 'Nicht angepinnt';
     const locationMeta = context?.autoSelected && Number.isFinite(context.distance)
       ? ' · 📍 ' + Math.round(context.distance) + ' m'
-      : '';
+      : context?.fallbackReason ? ' · ' + context.fallbackReason : '';
 
     const defs = [
       { key: 'line', label: 'Linie', value: (r) => r.line || '–', cls: 'line' },
