@@ -155,3 +155,7 @@ Das reale Ergebnis hängt weiterhin ab von:
 - realen Haltestellen- und Abfahrtsdaten
 
 Die Vorschauen dienen vor allem als visuelle Regression und als kompakte Produktdarstellung im README. Die finale Prüfung auf einem echten Gerät ersetzen sie nicht.
+
+## Installationsgrafiken
+
+Die vier separaten SVGs unter `docs/assets/install/` gehören zur Schnellinstallation und werden nicht vom Vorschau-Workflow erzeugt. Die erste und letzte Grafik zeigen die ab Scriptable 1.8 beobachtete Kachelübersicht mit dem Plus unten in der Mitte, nachgebildet als vereinfachte Illustration ohne persönliche Skripte oder Statusinformationen. Die mittleren beiden Grafiken erklären Einfügen und Ausführen schematisch, ohne die nicht verifizierte Position der Bedienelemente im neuen Editor zu behaupten. Bei einem späteren Scriptable-Redesign sollten die Grafiken und die Anleitung gemeinsam aktualisiert werden.
