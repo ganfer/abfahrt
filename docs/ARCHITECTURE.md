@@ -7,7 +7,7 @@ Diese Seite beschreibt, wie die zentralen Komponenten von abfahrt zusammenspiele
 | Komponente | Verantwortung |
 | --- | --- |
 | `abfahrt.js` | Runtime: TRIAS-Anfragen und Parsing, Standortlogik, Haltestellenauswahl, Filter, Widget, Vollbild und Nutzung des Offline-Fallbacks |
-| `abfahrt-config.js` | Benutzerkonfiguration und zentraler Paket-Lifecycle: Installation, Stable-/Development-Updates, Repair, Uninstall, Pins, Filter, Diagnose, Backup/Wiederherstellung und Offline-Datenpflege |
+| `abfahrt-config.js` | Benutzerkonfiguration und zentraler Paket-Lifecycle: Installation, Stable-/Pre-release-Updates, Repair, Uninstall, Pins, Filter, Diagnose, Backup/Wiederherstellung und Offline-Datenpflege |
 | `abfahrt-install.js` | kleiner versionsloser Bootstrap, der das aktuelle Stable Release ermittelt und die Installation an die veröffentlichte Config übergibt |
 | `scripts/build-gtfs.py` | erzeugt den kompakten Offline-Fahrplansnapshot aus dem landesweiten GTFS-Datensatz |
 | `gtfs-data`-Branch | enthält ausschließlich die generierten Offline-Fahrplandaten und wird vom geplanten Workflow ersetzt |
@@ -192,11 +192,9 @@ Vor dem Ersetzen wird geprüft:
 - Version
 - SHA-256 gegen das Manifest (ab 2.1.0 verpflichtend; nur ältere Releases erlauben einen fehlenden Manifest-Download)
 
-### Development
+### Pre-release
 
-Development folgt `main`, lädt aber nicht einfach nacheinander „die neuesten“ Dateien.
-
-Zuerst wird der aktuelle Commit-SHA von `main` aufgelöst. Danach werden alle verwalteten Dateien exakt aus diesem Commit geladen. So kann kein Mischstand aus zwei verschiedenen Commits entstehen.
+Der optionale Kanal berücksichtigt veröffentlichte Beta-/RC- und Stable-Releases nach SemVer. Entwürfe und ungültige Tags werden ausgeschlossen. Beide Dateien werden aus demselben Release-Tag mit Manifestprüfung installiert. Ein Wechsel zu Stable kann eine bestätigte Rückstufung auslösen. Alte Development-Einstellungen werden zu Pre-release migriert.
 
 ## Installations-Lifecycle
 
@@ -221,7 +219,7 @@ Die zentrale Definition der verwalteten Dateien wird auch für Updates, Recovery
 
 Recovery ist absichtlich vom normalen Update-Kanal getrennt.
 
-Es lädt Runtime und Config aus dem aktuellen `main` und dient dazu, eine beschädigte oder inkonsistente Installation wiederherzustellen. Persönliche Einstellungen und Haltestellendaten bleiben erhalten.
+Es lädt Runtime und Config aus dem neuesten geprüften Stable Release und dient dazu, eine beschädigte oder inkonsistente Installation wiederherzustellen. Persönliche Einstellungen und Haltestellendaten bleiben erhalten.
 
 ## Deinstallation
 
@@ -239,7 +237,7 @@ Die normale CI läuft mit Node 22 und prüft:
 - notwendige Versionssprünge
 - zentrale Repository-Verträge
 
-Bei internen Pull Requests kann sie einen erforderlichen Patch-Versionssprung automatisch eintragen.
+Release Please bereitet Versionssprünge und Changelog in einem separaten PR vor. Die CI prüft die Konsistenz, schreibt aber nicht mehr in Feature-PRs.
 
 Die Widget-Vorschau wird in einem eigenen Workflow erzeugt. Details dazu: [SCREENSHOTS.md](SCREENSHOTS.md)
 
@@ -263,3 +261,5 @@ Der Workflow ist nur auf `main` zulässig. Ein vorhandener Release-Branch mit ab
 ### Strukturierte Release Notes
 
 Die native GitHub-Konfiguration [`.github/release.yml`](../.github/release.yml) gruppiert die Änderungen in inkompatible Änderungen, Sicherheit, Funktionen, Fehlerbehebungen, Performance, Dokumentation, Abhängigkeiten und Wartung. Nicht zugeordnete PRs bleiben sichtbar. `scripts/generate-release-notes.js` ermittelt zuerst die von GitHub für den Release-Zeitraum ausgewählten PRs, ergänzt fehlende `release:*`-Labels anhand konventioneller PR-Titel (`feat:`, `fix:`, `docs:`, `security:` usw.) und generiert anschließend die endgültigen Notes erneut. Explizite Release-Labels haben Vorrang. Generierte Stable-Metadaten und reine Vorschau-Updates werden ausgeblendet. Bestehende Releases werden nicht verändert; die Notes werden vor dem Draft erzeugt.
+
+Weitere Informationen zum neuen Verfahren: [Release-Ablauf](RELEASING.md).

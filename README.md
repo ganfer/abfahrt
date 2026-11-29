@@ -62,7 +62,7 @@ Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – dir
 | Fahrtverlauf | Nachfolgende Haltestellen, Ankunftszeiten und Restminuten anzeigen; eine Fahrt fixieren und später fortsetzen. |
 | Favoriten und Filter | Eigene Haltestellennamen, Rollen, mehrere Steige sowie Linien- und Richtungsfilter. |
 | Offline-Fahrplan | Lokale GTFS-Sollfahrplandaten als Fallback für relevante Haltestellen. |
-| Wartung | Stable-/Development-Updates, Diagnose, Backup, Recovery und Deinstallation. |
+| Wartung | Stable-/Pre-release-Updates, Diagnose, Backup, Recovery und Deinstallation. |
 
 ## Installation
 
@@ -119,7 +119,7 @@ Alle Optionen, Standardwerte und Einstellungen stehen im [Benutzerhandbuch](docs
 | Kanal | Beschreibung |
 | --- | --- |
 | **Stable** (Standard) | Zuletzt veröffentlichtes GitHub Release; Dateien werden anhand eines SHA-256-Manifests geprüft. |
-| **Development** | Aktueller Entwicklungsstand von `main`; kann instabil sein. |
+| **Pre-release** | Neueste veröffentlichte Beta, RC oder Stable-Version nach SemVer; kann instabil sein. |
 
 [Alle Releases und kategorisierten Release Notes ansehen](https://github.com/ganfer/abfahrt/releases).
 
