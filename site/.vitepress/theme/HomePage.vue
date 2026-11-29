@@ -22,7 +22,7 @@ const repo = 'https://github.com/ganfer/abfahrt'
         <p class="ab-version"><a :href="withBase('/downloads.html')">Version {{ data.stable }}</a> <span>·</span> Kostenlos und Open Source</p>
       </div>
       <figure class="ab-product">
-        <img class="ab-large" :src="widgetLarge" alt="Großes abfahrt-Widget mit Abfahrten und Restminuten" fetchpriority="high">
+        <a :href="widgetLarge" data-lightbox aria-label="Großes Widget vergrößern"><img class="ab-large" :src="widgetLarge" alt="Großes abfahrt-Widget mit Abfahrten und Restminuten" fetchpriority="high"></a>
         <figcaption>Widget mit Demodaten.</figcaption>
       </figure>
     </section>
@@ -37,9 +37,9 @@ const repo = 'https://github.com/ganfer/abfahrt'
     <section class="ab-gallery">
       <div class="ab-section-heading"><h2>So sieht abfahrt aus.</h2><p>Vorschauen aus dem Projekt, automatisch mit Demodaten erstellt.</p></div>
       <div class="ab-gallery-grid">
-        <figure><a :href="widgetSmall"><img :src="widgetSmall" loading="lazy" alt="Kleines Widget"></a><figcaption>Kleines Widget</figcaption></figure>
-        <figure><a :href="fullscreen"><img :src="fullscreen" loading="lazy" alt="Vollbild-Abfahrtsanzeige"></a><figcaption>Vollbild nach Gleis</figcaption></figure>
-        <figure><a :href="trip"><img :src="trip" loading="lazy" alt="Fahrtverlauf mit kommenden Haltestellen"></a><figcaption>Fahrtverlauf</figcaption></figure>
+        <figure><a :href="widgetSmall" data-lightbox><img :src="widgetSmall" loading="lazy" alt="Kleines Widget"></a><figcaption>Kleines Widget</figcaption></figure>
+        <figure><a :href="fullscreen" data-lightbox><img :src="fullscreen" loading="lazy" alt="Vollbild-Abfahrtsanzeige"></a><figcaption>Vollbild nach Gleis</figcaption></figure>
+        <figure><a :href="trip" data-lightbox><img :src="trip" loading="lazy" alt="Fahrtverlauf mit kommenden Haltestellen"></a><figcaption>Fahrtverlauf</figcaption></figure>
       </div>
     </section>
     <section class="ab-start">
