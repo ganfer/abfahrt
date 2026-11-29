@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "version": "2.2.0",
+  "version": "2.2.1-beta.1",
   "files": [
     {
       "name": "abfahrt.js",
-      "sha256": "bf7c085cb48aad9d6dd7c45296fd567f3738489d78f80031fbf907e9cd610e30"
+      "sha256": "b43fe2f8aa6ab93e30964fdca255cc4df6c3585174b21340d43356b0c3aadb78"
     },
     {
       "name": "abfahrt-config.js",
-      "sha256": "8f6b2de03000dca745a67466c35c76987cecd9eb7b7601b5905a6babd76df374"
+      "sha256": "7d64cf9d8700ba849c2fbe2973ad83805ad462dd0c7d58eed93483fbce049aa8"
     }
   ]
 }
