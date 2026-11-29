@@ -12,7 +12,7 @@ Echtzeit-Abfahrten für Bus, Bahn und Straßenbahn in Baden-Württemberg – dir
 [Installation](#installation) · [Funktionen](#funktionen) · [Dokumentation](docs/README.md) · [Releases](https://github.com/ganfer/abfahrt/releases) · [Issues](https://github.com/ganfer/abfahrt/issues)
 
 **Entwicklungsversion: v2.1.0**  
-**Stabile Version: v2.0.20**
+**Stabile Version: v2.1.0**
 
 ## Vorschau
 
